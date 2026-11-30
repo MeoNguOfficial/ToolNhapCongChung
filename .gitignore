@@ -1,0 +1,13 @@
+# Environment variables (chứa API key bảo mật)
+.env
+.env.*
+!.env.example
+
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+*.log

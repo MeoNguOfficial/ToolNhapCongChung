@@ -842,11 +842,19 @@
 
   async function runImageOcr(fileOrBlob, onProgress) {
     const Tesseract = await loadTesseract();
-    const res = await Tesseract.recognize(fileOrBlob, "vie", {
-      logger: m => {
-        if (typeof onProgress === "function") onProgress(m);
+    const logger = m => {
+      if (typeof onProgress === "function") onProgress(m);
+    };
+    if (typeof Tesseract.createWorker === "function") {
+      const worker = await Tesseract.createWorker("vie", 1, { logger });
+      try {
+        const res = await worker.recognize(fileOrBlob);
+        return (res && res.data && res.data.text) ? res.data.text : "";
+      } finally {
+        await worker.terminate();
       }
-    });
+    }
+    const res = await Tesseract.recognize(fileOrBlob, "vie", { logger });
     return (res && res.data && res.data.text) ? res.data.text : "";
   }
 

@@ -8,6 +8,7 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script defer src="js/utils.js"></script>
   <script defer src="js/scanner.js"></script>
+  <script defer src="js/asset-ai.js"></script>
   <script defer src="js/excel.js"></script>
   <script defer src="js/app.js"></script>
 </head>
@@ -128,8 +129,8 @@
                 Rút gọn tên chuyên viên (Nguyễn Thị Ánh My → My)
               </label>
               <label class="checkbox-inline">
-                <input type="checkbox" id="optShortenAsset" />
-                Chỉ lấy số GCN ngắn gọn cho Tài sản
+                <input type="checkbox" id="optSkipUchiAsset" checked />
+                Không lấy Tài sản từ UCHI (quét &amp; AI phân tích riêng ở mục Tài sản)
               </label>
             </div>
 
@@ -191,14 +192,89 @@
             <div class="multi-header">
               <div>
                 <strong>Tài sản là đối tượng của hợp đồng, giao dịch</strong>
-                <div class="hint">Có thể thêm nhiều tài sản (ví dụ nhiều GCN QSDĐ, xe, tài sản gắn liền với đất...).</div>
+                <span class="badge badge-info" id="aiEngineBadge">AI: Phân tích nội bộ</span>
+                <div class="hint">Quét ảnh giấy tờ tài sản (Sổ đỏ/GCN, Đăng ký xe...) hoặc dán mô tả để AI tự nhận diện loại tài sản và trích xuất chuẩn sổ công chứng.</div>
               </div>
               <div class="inline-actions">
+                <button type="button" class="btn btn-info btn-small" id="btnToggleAssetAi">🤖 Quét &amp; Phân tích AI</button>
+                <button type="button" class="btn btn-secondary btn-small" id="btnToggleAiConfig">⚙️ Cấu hình AI</button>
                 <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="assets">👁️ Hiện</button>
                 <button type="button" class="btn btn-secondary btn-small" id="btnAddAsset">+ Thêm tài sản</button>
               </div>
             </div>
-            <div id="assetsContainer"></div>
+
+            <!-- Cấu hình AI từ file .env -->
+            <div class="ai-config-box section-hidden" id="aiConfigBox">
+              <div class="grid-3">
+                <div class="field">
+                  <label>Trạng thái API Key từ file <code>.env</code></label>
+                  <div class="preview-box" id="aiEnvStatusText" style="min-height:36px; padding:7px 10px;">Đang kiểm tra .env...</div>
+                </div>
+                <div class="field">
+                  <label for="aiModelSelect">Model Gemini</label>
+                  <select id="aiModelSelect">
+                    <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh, khuyên dùng)</option>
+                    <option value="gemini-2.5-pro">gemini-2.5-pro (Chính xác cao)</option>
+                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                  </select>
+                </div>
+                <div class="field" style="justify-content:flex-end;">
+                  <div class="inline-actions">
+                    <button type="button" class="btn btn-primary btn-small" id="btnReloadEnv">🔄 Kiểm tra lại .env</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="btnLoadEnvFile">📂 Nạp file .env</button>
+                    <input type="file" id="fileEnvInput" accept=".env,.txt" style="display:none" />
+                  </div>
+                </div>
+              </div>
+              <div class="hint" style="margin-top:6px;">
+                Điền <code>GEMINI_API_KEY=...</code> vào file <code>.env</code> (đã ẩn trong <code>.gitignore</code>). Khuyến nghị chạy <code>node server.js</code> để bảo mật API Key phía server, hoặc bấm <strong>Nạp file .env</strong> nếu mở trực tiếp file HTML.
+              </div>
+            </div>
+
+            <!-- Khung Quét & AI Phân tích Tài sản -->
+            <div class="asset-ai-panel" id="assetAiPanel">
+              <div class="grid-2">
+                <div>
+                  <div class="drop-zone asset-drop-zone" id="assetAiDropZone">
+                    <strong>Kéo thả / Chọn ảnh giấy tờ tài sản (Sổ đỏ, Đăng ký xe...)</strong>
+                    <div class="hint" style="margin-top:4px;">Hoặc bấm vào đây rồi nhấn <strong>Ctrl+V</strong> để dán ảnh chụp tài sản từ clipboard.</div>
+                    <input type="file" id="fileAssetAiImage" accept="image/*" style="display:none" />
+                  </div>
+                  <div class="asset-ai-thumb-wrap section-hidden" id="assetAiThumbWrap">
+                    <img id="assetAiThumb" class="ocr-thumb" alt="Ảnh tài sản đang quét" />
+                    <button type="button" class="btn btn-danger btn-small" id="btnRemoveAssetAiImage" style="margin-top:6px;">Bỏ ảnh</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="assetAiTextInput">Hoặc dán/nhập thông tin thô về tài sản để AI phân tích:</label>
+                  <textarea id="assetAiTextInput" rows="4" placeholder="VD: Chụp/dán Sổ đỏ, Cà vẹt xe, hoặc mô tả thô (VD: GCN AA 89263305 thửa 196 tờ 198 dt 125,5m2 / Xe ô tô 77A-123.45 Toyota Vios SK ... SM ...)"></textarea>
+                  <div class="inline-actions" style="margin-top:6px;">
+                    <select id="assetAiFormatMode" class="search-select" style="min-width:190px; padding:5px 8px; font-size:12.5px;">
+                      <option value="short">Xuất gọn (VD: GCN QSDĐ: AA 89263305)</option>
+                      <option value="detailed" selected>Xuất chi tiết chuẩn công chứng</option>
+                    </select>
+                    <button type="button" class="btn btn-primary btn-small" id="btnRunAssetAi">🤖 Quét &amp; Phân tích Tài sản</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="btnClearAssetAi">Xóa</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="asset-ai-status section-hidden" id="assetAiStatus"></div>
+
+              <div class="asset-ai-result-box section-hidden" id="assetAiResultBox">
+                <div class="asset-ai-result-header">
+                  <strong id="assetAiResultTitle">Kết quả AI nhận diện tài sản</strong>
+                  <div class="inline-actions">
+                    <button type="button" class="btn btn-primary btn-small" id="btnApplyAssetAiReplace">Điền thay thế vào Tài sản</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="btnApplyAssetAiAppend">+ Thêm vào Tài sản</button>
+                  </div>
+                </div>
+                <div id="assetAiResultList"></div>
+              </div>
+            </div>
+
+            <div id="assetsContainer" style="margin-top:10px;"></div>
           </div>
 
           <!-- CỘT NGÂN HÀNG -->

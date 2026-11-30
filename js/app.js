@@ -1,6 +1,6 @@
 (function (global) {
   const NotaryApp = global.NotaryApp;
-  const { TABLE_HEADERS, utils, scanner, excel } = NotaryApp;
+  const { TABLE_HEADERS, utils, scanner, assetAI, excel } = NotaryApp;
   const {
     toUpperVi,
     cleanText,
@@ -24,6 +24,9 @@
 
   let currentScannerMode = "paste"; // paste | image | qr
   let currentOcrImageUrl = null;
+  let assetAiBlob = null;
+  let assetAiImageUrl = null;
+  let lastAssetAiResult = null;
 
   // Privacy Mode: hidden by default to protect sensitive client/asset/fee info
   const sectionReveal = {
@@ -178,6 +181,12 @@
     document.querySelectorAll("#assetsContainer .a-text").forEach(el => {
       el.classList.toggle("privacy-masked-input", hideAssets);
     });
+    const assetAiText = document.getElementById("assetAiTextInput");
+    if (assetAiText) assetAiText.classList.toggle("privacy-masked-input", hideAssets);
+    const assetAiThumb = document.getElementById("assetAiThumb");
+    if (assetAiThumb) assetAiThumb.classList.toggle("privacy-masked-blur", hideAssets);
+    const assetAiResult = document.getElementById("assetAiResultBox");
+    if (assetAiResult) assetAiResult.classList.toggle("privacy-masked-blur", hideAssets);
 
     const hideFees = isSectionHidden("fees");
     ["thuLao", "phiCongChung", "ghiChu"].forEach(id => {
@@ -356,7 +365,7 @@
   }
 
   function addAsset(data) {
-    const info = data || { text: "" };
+    const info = data || { category: "", text: "" };
     const container = document.getElementById("assetsContainer");
     const idx = container.children.length + 1;
     const div = document.createElement("div");
@@ -364,9 +373,34 @@
 
     const top = document.createElement("div");
     top.className = "sub-item-top";
+
+    const topLeft = document.createElement("div");
+    topLeft.className = "sub-item-top-left";
+
     const titleSpan = document.createElement("span");
     titleSpan.textContent = "Tài sản #" + idx;
-    top.appendChild(titleSpan);
+
+    const catSelect = document.createElement("select");
+    catSelect.className = "type-select a-category";
+    catSelect.innerHTML = Object.entries(assetAI.ASSET_CATEGORIES)
+      .map(([val, label]) => `<option value="${val}">Loại: ${escapeHtml(label)}</option>`)
+      .join("");
+    const guessedCategory = info.category || (info.text ? assetAI.detectCategoryLocal(info.text) : "nha_dat");
+    catSelect.value = assetAI.ASSET_CATEGORIES[guessedCategory] ? guessedCategory : "tai_san_khac";
+
+    topLeft.appendChild(titleSpan);
+    topLeft.appendChild(catSelect);
+    top.appendChild(topLeft);
+
+    const topRight = document.createElement("div");
+    topRight.className = "inline-actions";
+
+    const aiBtn = document.createElement("button");
+    aiBtn.type = "button";
+    aiBtn.className = "btn btn-secondary btn-small";
+    aiBtn.textContent = "🤖 AI phân tích";
+    aiBtn.title = "Phân tích nội dung ô này để nhận diện loại tài sản & chuẩn hóa";
+    topRight.appendChild(aiBtn);
 
     if (container.children.length > 0) {
       const delBtn = document.createElement("button");
@@ -378,18 +412,48 @@
         refreshLabels("assetsContainer", "Tài sản");
         updatePreviews();
       });
-      top.appendChild(delBtn);
+      topRight.appendChild(delBtn);
     }
+    top.appendChild(topRight);
 
     const field = document.createElement("div");
     field.className = "field";
     const inp = document.createElement("input");
     inp.type = "text";
     inp.className = "a-text";
-    inp.placeholder = "VD: GCN QSDĐ: BK 129527";
+    inp.placeholder = "VD: GCN QSDĐ: AA 89263305 hoặc Xe ô tô BKS: 77A-123.45 (hoặc dùng nút Quét & AI ở trên)";
     inp.value = info.text || "";
     inp.addEventListener("input", updatePreviews);
     field.appendChild(inp);
+
+    aiBtn.addEventListener("click", async function () {
+      const raw = inp.value.trim();
+      if (!raw) {
+        document.getElementById("assetAiPanel").classList.remove("section-hidden");
+        document.getElementById("assetAiTextInput").focus();
+        showToast("Hãy nhập mô tả tài sản hoặc quét ảnh vào khung Quét & AI ở trên.");
+        return;
+      }
+      aiBtn.disabled = true;
+      aiBtn.textContent = "Đang phân tích...";
+      try {
+        const res = await assetAI.analyzeAssetSmart({ text: raw });
+        if (res.assets && res.assets.length) {
+          const first = res.assets[0];
+          const fmt = document.getElementById("assetAiFormatMode").value;
+          catSelect.value = first.category;
+          inp.value = fmt === "short" ? first.shortText : first.detailedText;
+          updatePreviews();
+          renderAssetAiResults(res);
+          showToast(`AI nhận diện: ${first.categoryLabel}`);
+        }
+      } catch (err) {
+        showToast("Lỗi phân tích AI: " + err.message);
+      } finally {
+        aiBtn.disabled = false;
+        aiBtn.textContent = "🤖 AI phân tích";
+      }
+    });
 
     div.appendChild(top);
     div.appendChild(field);
@@ -406,11 +470,30 @@
     return Number.isNaN(num) ? "" : String(num + 1);
   }
 
+  function clearAssetAiState() {
+    assetAiBlob = null;
+    lastAssetAiResult = null;
+    if (assetAiImageUrl) {
+      URL.revokeObjectURL(assetAiImageUrl);
+      assetAiImageUrl = null;
+    }
+    const textInp = document.getElementById("assetAiTextInput");
+    if (textInp) textInp.value = "";
+    const thumbWrap = document.getElementById("assetAiThumbWrap");
+    if (thumbWrap) thumbWrap.classList.add("section-hidden");
+    const statusEl = document.getElementById("assetAiStatus");
+    if (statusEl) statusEl.classList.add("section-hidden");
+    const resultBox = document.getElementById("assetAiResultBox");
+    if (resultBox) resultBox.classList.add("section-hidden");
+  }
+
   function initFormDefaults() {
     editingIndex = null;
     document.getElementById("editModeBadge").textContent = "Chế độ: Thêm mới";
     document.getElementById("submitBtn").textContent = "Lưu vào danh sách";
     document.getElementById("notaryForm").reset();
+    syncAiConfigUI();
+    clearAssetAiState();
 
     document.getElementById("soCongChung").value = guessNextSoCongChung();
     document.getElementById("ngayCongChung").value = meta.ngayCongChung || "05/10/2026";
@@ -734,11 +817,11 @@
       shortenContractNumber: document.getElementById("optShortenContract").checked,
       extractBankFromParty: document.getElementById("optExtractBank").checked,
       shortenSpecialistName: document.getElementById("optShortenSpecialist").checked,
-      shortenAssetGcn: document.getElementById("optShortenAsset").checked
+      skipUchiAsset: document.getElementById("optSkipUchiAsset").checked
     };
   }
 
-  function applyScannedDataToForm(parsed, sourceLabel) {
+  async function applyScannedDataToForm(parsed, sourceLabel) {
     if (!parsed) return;
 
     // Only keep editing mode if currently adding new; reset editingIndex when scanning a fresh doc
@@ -767,10 +850,28 @@
       parsed.persons.forEach(p => addPerson(p));
     }
 
-    if (Array.isArray(parsed.assets) && parsed.assets.length) {
-      const container = document.getElementById("assetsContainer");
-      container.innerHTML = "";
-      parsed.assets.forEach(a => addAsset(a));
+    const skipAsset = document.getElementById("optSkipUchiAsset").checked;
+    let assetSummaryMsg = "Tài sản: Quét/AI riêng ở mục Tài sản";
+    if (!skipAsset && Array.isArray(parsed.assets) && parsed.assets.length) {
+      const rawAssetText = parsed.assets.map(a => a.text).filter(Boolean).join("\n\n");
+      if (rawAssetText) {
+        document.getElementById("assetAiTextInput").value = rawAssetText;
+        try {
+          const aiRes = await assetAI.analyzeAssetSmart({ text: rawAssetText });
+          if (aiRes.assets && aiRes.assets.length) {
+            lastAssetAiResult = aiRes;
+            renderAssetAiResults(aiRes);
+            applyAssetAiToForm("replace");
+            assetSummaryMsg = `Tài sản (AI): ${aiRes.assets.length}`;
+          }
+        } catch (err) {
+          const fallback = assetAI.analyzeAssetTextLocal(rawAssetText);
+          lastAssetAiResult = fallback;
+          renderAssetAiResults(fallback);
+          applyAssetAiToForm("replace");
+          assetSummaryMsg = `Tài sản (Nội bộ): ${fallback.assets.length}`;
+        }
+      }
     }
 
     document.getElementById("editModeBadge").textContent = "Đã tự động điền từ " + (sourceLabel || "UCHI");
@@ -783,7 +884,7 @@
       Số CC: <strong>${escapeHtml(parsed.soCongChung || "—")}</strong> |
       Ngày: <strong>${escapeHtml(parsed.ngayCongChung || "—")}</strong> |
       Đương sự (Cột 3): <strong>${parsed.persons.length}</strong> |
-      Tài sản: <strong>${parsed.assets.length}</strong> |
+      <strong>${escapeHtml(assetSummaryMsg)}</strong> |
       Ngân hàng: <strong>${escapeHtml((parsed.bank && parsed.bank.bankName) || "Không")}</strong> |
       Phí CC: <strong>${escapeHtml(parsed.phiCongChung || "0")}</strong>
     `;
@@ -913,6 +1014,177 @@
       progressBar.style.width = "0%";
       progressText.textContent = "Lỗi quét ảnh: " + err.message;
       showToast("Không thể quét OCR ảnh: " + err.message);
+    }
+  }
+
+  // --- Asset AI Scanner & Analyzer ---
+  function syncAiConfigUI() {
+    const status = assetAI.getEnvStatus();
+    const statusText = document.getElementById("aiEnvStatusText");
+    const modelSel = document.getElementById("aiModelSelect");
+    const badge = document.getElementById("aiEngineBadge");
+    if (modelSel) modelSel.value = status.model || "gemini-2.5-flash";
+
+    if (statusText) {
+      if (status.hasKey && status.source === "server-env") {
+        statusText.textContent = "Đã nạp GEMINI_API_KEY từ .env (qua server bảo mật)";
+      } else if (status.hasKey && status.source === "client-env") {
+        statusText.textContent = "Đã nạp GEMINI_API_KEY từ file .env";
+      } else if (status.source === "server-env") {
+        statusText.textContent = "Chưa điền GEMINI_API_KEY trong file .env (đang dùng phân tích nội bộ)";
+      } else if (!global.__HAS_AI_SERVER__) {
+        statusText.textContent = "Live Server/tĩnh không tự đọc được .env — Bấm 'Nạp file .env' hoặc chạy 'node server.js'";
+      } else {
+        statusText.textContent = "Chưa nạp file .env (đang dùng phân tích nội bộ)";
+      }
+    }
+
+    if (badge) {
+      if (status.hasKey) {
+        badge.textContent = `AI: Gemini .env (${status.model || "gemini-2.5-flash"})`;
+        badge.className = "badge badge-primary";
+      } else {
+        badge.textContent = "AI: Phân tích nội bộ (Chưa có .env Key)";
+        badge.className = "badge badge-info";
+      }
+    }
+  }
+
+  function renderAssetAiResults(res) {
+    const box = document.getElementById("assetAiResultBox");
+    const title = document.getElementById("assetAiResultTitle");
+    const listEl = document.getElementById("assetAiResultList");
+    if (!res || !Array.isArray(res.assets) || !res.assets.length) {
+      box.classList.add("section-hidden");
+      listEl.innerHTML = "";
+      return;
+    }
+
+    const fmt = document.getElementById("assetAiFormatMode").value;
+    const engineLabel = res.engine === "gemini"
+      ? `Gemini AI (${escapeHtml(res.model || "gemini")})`
+      : "Phân tích nội bộ";
+    title.textContent = `Kết quả nhận diện ${res.assets.length} tài sản (${engineLabel})`;
+
+    listEl.innerHTML = res.assets.map((item, idx) => {
+      const outputText = fmt === "short" ? item.shortText : item.detailedText;
+      const kvEntries = Object.entries(item.extractedFields || {});
+      const kvHtml = kvEntries.length
+        ? `<div class="asset-ai-kv-grid">${kvEntries.map(([k, v]) => `<div>${escapeHtml(k)}: <strong>${escapeHtml(v)}</strong></div>`).join("")}</div>`
+        : "";
+      const noteHtml = item.note ? `<div class="hint" style="margin-bottom:5px;">${escapeHtml(item.note)}</div>` : "";
+      return `
+        <div class="asset-ai-item-card">
+          <div class="asset-ai-item-top">
+            <div>
+              <strong>Tài sản #${idx + 1}</strong>
+              <span class="badge badge-primary">${escapeHtml(item.categoryLabel)}</span>
+            </div>
+            <span class="badge">${escapeHtml(item.confidence || "")}</span>
+          </div>
+          ${noteHtml}
+          ${kvHtml}
+          <div class="asset-ai-output-preview">${escapeHtml(outputText)}</div>
+        </div>
+      `;
+    }).join("");
+
+    box.classList.remove("section-hidden");
+    applySectionMasking();
+  }
+
+  function applyAssetAiToForm(mode) {
+    if (!lastAssetAiResult || !Array.isArray(lastAssetAiResult.assets) || !lastAssetAiResult.assets.length) {
+      showToast("Chưa có kết quả AI để điền.");
+      return;
+    }
+
+    const fmt = document.getElementById("assetAiFormatMode").value;
+    const container = document.getElementById("assetsContainer");
+
+    if (mode === "replace") {
+      container.innerHTML = "";
+    } else {
+      // Remove single empty placeholder row before appending
+      const existing = Array.from(container.querySelectorAll(".asset-item"));
+      if (existing.length === 1 && !existing[0].querySelector(".a-text").value.trim()) {
+        container.innerHTML = "";
+      }
+    }
+
+    lastAssetAiResult.assets.forEach(item => {
+      addAsset({
+        category: item.category,
+        text: fmt === "short" ? item.shortText : item.detailedText
+      });
+    });
+
+    showToast(`Đã điền ${lastAssetAiResult.assets.length} tài sản từ phân tích AI!`);
+  }
+
+  function handleAssetAiImageFile(fileOrBlob) {
+    if (!fileOrBlob) return;
+    assetAiBlob = fileOrBlob;
+    if (assetAiImageUrl) URL.revokeObjectURL(assetAiImageUrl);
+    assetAiImageUrl = URL.createObjectURL(fileOrBlob);
+
+    document.getElementById("assetAiThumb").src = assetAiImageUrl;
+    document.getElementById("assetAiThumbWrap").classList.remove("section-hidden");
+    applySectionMasking();
+    runAssetAiAnalysis();
+  }
+
+  async function runAssetAiAnalysis() {
+    const rawText = document.getElementById("assetAiTextInput").value.trim();
+    const statusEl = document.getElementById("assetAiStatus");
+    const runBtn = document.getElementById("btnRunAssetAi");
+
+    if (!assetAiBlob && !rawText) {
+      showToast("Hãy chọn/dán ảnh giấy tờ tài sản hoặc nhập mô tả tài sản để AI phân tích.");
+      return;
+    }
+
+    statusEl.classList.remove("section-hidden");
+    statusEl.textContent = "Đang khởi tạo phân tích tài sản...";
+    runBtn.disabled = true;
+    runBtn.textContent = "Đang phân tích...";
+
+    try {
+      const res = await assetAI.analyzeAssetSmart({
+        imageBlob: assetAiBlob,
+        text: rawText,
+        onProgress: msg => {
+          statusEl.textContent = msg;
+        }
+      });
+
+      if (res.rawOcrText && !rawText) {
+        document.getElementById("assetAiTextInput").value = res.rawOcrText;
+      }
+
+      lastAssetAiResult = res;
+      if (!res.assets || !res.assets.length) {
+        statusEl.textContent = "Không trích xuất được tài sản từ dữ liệu đầu vào. Hãy kiểm tra ảnh hoặc mô tả.";
+        renderAssetAiResults(null);
+        return;
+      }
+
+      statusEl.textContent = `Hoàn tất: nhận diện được ${res.assets.length} tài sản (${res.engine === "gemini" ? "Gemini AI" : "Phân tích nội bộ"}).`;
+      renderAssetAiResults(res);
+
+      // Auto-fill into form if currently empty (1 empty asset row)
+      const existing = Array.from(document.querySelectorAll("#assetsContainer .asset-item"));
+      if (existing.length === 1 && !existing[0].querySelector(".a-text").value.trim()) {
+        applyAssetAiToForm("replace");
+      } else {
+        showToast("Đã phân tích xong! Bấm 'Điền thay thế' hoặc '+ Thêm vào Tài sản'.");
+      }
+    } catch (err) {
+      statusEl.textContent = "Lỗi phân tích AI: " + err.message;
+      showToast("Lỗi phân tích tài sản: " + err.message);
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = "🤖 Quét & Phân tích Tài sản";
     }
   }
 
@@ -1080,7 +1352,7 @@
     });
 
     // Re-parse immediately when user toggles scanner smart options
-    ["optShortenContract", "optExtractBank", "optShortenSpecialist", "optShortenAsset"].forEach(id => {
+    ["optShortenContract", "optExtractBank", "optShortenSpecialist", "optSkipUchiAsset"].forEach(id => {
       document.getElementById(id).addEventListener("change", () => {
         const activeText = currentScannerMode === "image"
           ? document.getElementById("ocrResultText").value
@@ -1090,6 +1362,91 @@
         }
       });
     });
+
+    // Asset AI Scanner & Config events
+    document.getElementById("btnToggleAssetAi").addEventListener("click", () => {
+      document.getElementById("assetAiPanel").classList.toggle("section-hidden");
+    });
+
+    document.getElementById("btnToggleAiConfig").addEventListener("click", () => {
+      document.getElementById("aiConfigBox").classList.toggle("section-hidden");
+    });
+
+    document.getElementById("aiModelSelect").addEventListener("change", e => {
+      assetAI.setModelOverride(e.target.value);
+      syncAiConfigUI();
+    });
+
+    document.getElementById("btnReloadEnv").addEventListener("click", async () => {
+      if (!global.__HAS_AI_SERVER__) {
+        showToast("Hãy chạy 'node server.js' (mở http://127.0.0.1:3000) hoặc bấm '📂 Nạp file .env'.");
+        return;
+      }
+      const status = await assetAI.initEnvConfig();
+      syncAiConfigUI();
+      showToast(status.hasKey ? "Đã nạp GEMINI_API_KEY từ .env!" : "Chưa tìm thấy GEMINI_API_KEY trong .env.");
+    });
+
+    document.getElementById("btnLoadEnvFile").addEventListener("click", () => {
+      document.getElementById("fileEnvInput").click();
+    });
+
+    document.getElementById("fileEnvInput").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        const status = await assetAI.loadEnvFromFile(file);
+        syncAiConfigUI();
+        showToast(status.hasKey ? "Đã nạp API Key từ file .env!" : "File .env chưa có GEMINI_API_KEY.");
+      }
+      e.target.value = "";
+    });
+
+    const assetDropZone = document.getElementById("assetAiDropZone");
+    const fileAssetAiImage = document.getElementById("fileAssetAiImage");
+
+    assetDropZone.addEventListener("click", () => fileAssetAiImage.click());
+    assetDropZone.addEventListener("dragover", e => {
+      e.preventDefault();
+      assetDropZone.classList.add("dragover");
+    });
+    assetDropZone.addEventListener("dragleave", () => assetDropZone.classList.remove("dragover"));
+    assetDropZone.addEventListener("drop", e => {
+      e.preventDefault();
+      assetDropZone.classList.remove("dragover");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleAssetAiImageFile(file);
+    });
+    fileAssetAiImage.addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (file) handleAssetAiImageFile(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("btnRemoveAssetAiImage").addEventListener("click", () => {
+      assetAiBlob = null;
+      if (assetAiImageUrl) {
+        URL.revokeObjectURL(assetAiImageUrl);
+        assetAiImageUrl = null;
+      }
+      document.getElementById("assetAiThumbWrap").classList.add("section-hidden");
+    });
+
+    document.getElementById("boxAssets").addEventListener("paste", e => {
+      const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+      const imgItem = items.find(it => it.type && it.type.startsWith("image/"));
+      if (imgItem) {
+        e.preventDefault();
+        handleAssetAiImageFile(imgItem.getAsFile());
+      }
+    });
+
+    document.getElementById("btnRunAssetAi").addEventListener("click", runAssetAiAnalysis);
+    document.getElementById("btnClearAssetAi").addEventListener("click", clearAssetAiState);
+    document.getElementById("assetAiFormatMode").addEventListener("change", () => {
+      if (lastAssetAiResult) renderAssetAiResults(lastAssetAiResult);
+    });
+    document.getElementById("btnApplyAssetAiReplace").addEventListener("click", () => applyAssetAiToForm("replace"));
+    document.getElementById("btnApplyAssetAiAppend").addEventListener("click", () => applyAssetAiToForm("append"));
 
     // Scanner Image OCR mode
     const dropZone = document.getElementById("ocrDropZone");
@@ -1245,5 +1602,6 @@
     bindEvents();
     initFormDefaults();
     applyPrivacyUI();
+    assetAI.initEnvConfig().then(syncAiConfigUI);
   });
 })(window);
