@@ -5,7 +5,7 @@ const path = require("path");
 
 const ROOT_DIR = __dirname;
 const ENV_PATH = path.join(ROOT_DIR, ".env");
-const MAX_BODY_BYTES = 15 * 1024 * 1024; // 15 MB
+const MAX_BODY_BYTES = 25 * 1024 * 1024; // 25 MB (hỗ trợ ảnh & PDF)
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -47,7 +47,7 @@ function getEnvConfig() {
 
   return {
     apiKey: (process.env.GEMINI_API_KEY || fileEnv.GEMINI_API_KEY || "").trim(),
-    model: (process.env.GEMINI_MODEL || fileEnv.GEMINI_MODEL || "gemini-2.5-flash").trim(),
+    model: (process.env.GEMINI_MODEL || fileEnv.GEMINI_MODEL || "gemini-3.8-flash").trim(),
     port: parseInt(process.env.PORT || fileEnv.PORT || "3000", 10) || 3000
   };
 }
@@ -133,7 +133,7 @@ async function handleAnalyzeAssetApi(req, res) {
     return;
   }
 
-  const model = (body.model || env.model || "gemini-2.5-flash").replace(/[^a-zA-Z0-9._-]/g, "");
+  const model = (body.model || env.model || "gemini-3.8-flash").replace(/[^a-zA-Z0-9._-]/g, "");
   const parts = [{ text: String(body.prompt || "") }];
   if (body.imageBase64 && body.mimeType) {
     parts.push({

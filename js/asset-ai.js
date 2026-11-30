@@ -17,7 +17,7 @@
     source: "none", // "none" | "server-env" | "client-env"
     hasKey: false,
     apiKey: "",
-    model: "gemini-2.5-flash"
+    model: "gemini-3.8-flash"
   };
 
   try {
@@ -110,8 +110,9 @@
           reject(new Error("Không đọc được dữ liệu ảnh."));
           return;
         }
+        const isPdf = blob && (blob.type === "application/pdf" || /\.pdf$/i.test(blob.name || ""));
         resolve({
-          mimeType: blob.type || "image/jpeg",
+          mimeType: isPdf ? "application/pdf" : (blob.type || "image/jpeg"),
           base64: result.slice(commaIdx + 1)
         });
       };
@@ -298,7 +299,7 @@
     }
 
     const prompt = buildGeminiPrompt(text);
-    const model = envState.model || "gemini-2.5-flash";
+    const model = envState.model || "gemini-3.8-flash";
     let imageData = null;
     if (imageBlob) {
       imageData = await fileToBase64(imageBlob);
@@ -389,18 +390,67 @@
     };
   }
 
-  async function analyzeAssetSmart({ imageBlob, text, onProgress }) {
-    // 1. If Gemini API Key is loaded from .env, use Multimodal AI (Vision + NLP)
+  async function analyzeAssetSmart({ imageBlob, pdfInfo, text, onProgress }) {
+    const isPdf = Boolean(
+      imageBlob && NotaryApp.pdf && NotaryApp.pdf.isPdfFile(imageBlob)
+    );
+
+    let extractedPdf = pdfInfo || null;
+    if (isPdf && !extractedPdf) {
+      extractedPdf = await NotaryApp.pdf.extractPdfContent(imageBlob, { onProgress });
+    }
+
+    // 1. If Gemini API Key is loaded from .env, use Multimodal AI (Vision / PDF + NLP)
     if (envState.hasKey) {
+      if (isPdf) {
+        if (typeof onProgress === "function") {
+          onProgress("Đang gửi file PDF tài sản cho Gemini AI phân tích...");
+        }
+        // Send PDF directly if <= 14 MB; otherwise send extracted text or page 1 image
+        if (imageBlob.size <= 14 * 1024 * 1024) {
+          const hintText = [cleanText(text), extractedPdf && !extractedPdf.isScannedPdf ? extractedPdf.text : ""]
+            .filter(Boolean)
+            .join("\n");
+          return await analyzeAssetWithGemini({ imageBlob, text: hintText });
+        }
+        if (extractedPdf && !extractedPdf.isScannedPdf && extractedPdf.text) {
+          return await analyzeAssetWithGemini({ imageBlob: null, text: [cleanText(text), extractedPdf.text].filter(Boolean).join("\n") });
+        }
+        if (extractedPdf && extractedPdf.pageBlobs && extractedPdf.pageBlobs[0]) {
+          return await analyzeAssetWithGemini({ imageBlob: extractedPdf.pageBlobs[0], text });
+        }
+      }
+
       if (typeof onProgress === "function") {
         onProgress(imageBlob ? "Đang gửi ảnh tài sản cho Gemini AI nhận diện..." : "Đang gửi mô tả cho Gemini AI phân tích...");
       }
       return await analyzeAssetWithGemini({ imageBlob, text });
     }
 
-    // 2. Fallback when .env has no API Key: OCR image (if imageBlob) + Local Asset Analyzer
+    // 2. Fallback when .env has no API Key: PDF text / OCR + Local Asset Analyzer
     let combinedText = cleanText(text);
-    if (imageBlob) {
+    if (isPdf && extractedPdf) {
+      if (extractedPdf.text) {
+        combinedText = [combinedText, extractedPdf.text].filter(Boolean).join("\n");
+      }
+      if (extractedPdf.isScannedPdf && extractedPdf.pageBlobs && extractedPdf.pageBlobs.length) {
+        if (!NotaryApp.scanner || typeof NotaryApp.scanner.runImageOcr !== "function") {
+          throw new Error("Không tìm thấy module OCR để đọc PDF scan.");
+        }
+        const ocrPages = [];
+        for (let i = 0; i < extractedPdf.pageBlobs.length; i++) {
+          const pageNo = i + 1;
+          const total = extractedPdf.pageBlobs.length;
+          const ocrText = await NotaryApp.scanner.runImageOcr(extractedPdf.pageBlobs[i], m => {
+            if (m && typeof m.progress === "number" && typeof onProgress === "function") {
+              onProgress(`PDF scan: đang quét OCR trang ${pageNo}/${total} (${Math.round(m.progress * 100)}%)...`);
+            }
+          });
+          if (ocrText) ocrPages.push(ocrText);
+        }
+        combinedText = [combinedText, ocrPages.join("\n")].filter(Boolean).join("\n");
+      }
+    } else if (imageBlob) {
       if (!NotaryApp.scanner || typeof NotaryApp.scanner.runImageOcr !== "function") {
         throw new Error("Không tìm thấy module OCR.");
       }

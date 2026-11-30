@@ -1,6 +1,6 @@
 (function (global) {
   const NotaryApp = global.NotaryApp;
-  const { TABLE_HEADERS, utils, scanner, assetAI, excel } = NotaryApp;
+  const { TABLE_HEADERS, utils, pdf, scanner, assetAI, excel } = NotaryApp;
   const {
     toUpperVi,
     cleanText,
@@ -26,6 +26,7 @@
   let currentOcrImageUrl = null;
   let assetAiBlob = null;
   let assetAiImageUrl = null;
+  let assetAiPdfInfo = null;
   let lastAssetAiResult = null;
 
   // Privacy Mode: hidden by default to protect sensitive client/asset/fee info
@@ -472,6 +473,7 @@
 
   function clearAssetAiState() {
     assetAiBlob = null;
+    assetAiPdfInfo = null;
     lastAssetAiResult = null;
     if (assetAiImageUrl) {
       URL.revokeObjectURL(assetAiImageUrl);
@@ -481,6 +483,11 @@
     if (textInp) textInp.value = "";
     const thumbWrap = document.getElementById("assetAiThumbWrap");
     if (thumbWrap) thumbWrap.classList.add("section-hidden");
+    const fileMeta = document.getElementById("assetAiFileMeta");
+    if (fileMeta) {
+      fileMeta.textContent = "";
+      fileMeta.classList.add("section-hidden");
+    }
     const statusEl = document.getElementById("assetAiStatus");
     if (statusEl) statusEl.classList.add("section-hidden");
     const resultBox = document.getElementById("assetAiResultBox");
@@ -964,7 +971,7 @@
   async function processUploadedImage(fileOrBlob) {
     if (!fileOrBlob) return;
     if (currentOcrImageUrl) URL.revokeObjectURL(currentOcrImageUrl);
-    currentOcrImageUrl = URL.createObjectURL(fileOrBlob);
+    currentOcrImageUrl = null;
 
     const previewWrap = document.getElementById("ocrPreviewWrap");
     const thumb = document.getElementById("ocrThumb");
@@ -974,9 +981,59 @@
     const ocrResultText = document.getElementById("ocrResultText");
 
     previewWrap.classList.remove("section-hidden");
-    thumb.src = currentOcrImageUrl;
     progressWrap.classList.remove("section-hidden");
     progressBar.style.width = "5%";
+
+    // 0) Handle PDF input (text extraction + OCR fallback for scanned PDFs)
+    if (pdf && pdf.isPdfFile(fileOrBlob)) {
+      progressText.textContent = "Đang đọc file PDF...";
+      try {
+        const pdfRes = await pdf.extractPdfContent(fileOrBlob, {
+          onProgress: msg => {
+            progressText.textContent = msg;
+          }
+        });
+        if (pdfRes.previewUrl) {
+          currentOcrImageUrl = pdfRes.previewUrl;
+          thumb.src = pdfRes.previewUrl;
+        }
+        if (!pdfRes.isScannedPdf && pdfRes.text) {
+          progressBar.style.width = "100%";
+          progressText.textContent = `Đã trích xuất text từ PDF (${pdfRes.numPages} trang)!`;
+          ocrResultText.value = pdfRes.text;
+          runUchiParseAndFill(pdfRes.text, `File PDF (${pdfRes.numPages} trang)`);
+          return;
+        }
+
+        // Scanned PDF: run OCR on rendered page images
+        const ocrTexts = [];
+        for (let i = 0; i < pdfRes.pageBlobs.length; i++) {
+          const pageNo = i + 1;
+          const total = pdfRes.pageBlobs.length;
+          const pageText = await scanner.runImageOcr(pdfRes.pageBlobs[i], m => {
+            if (m && typeof m.progress === "number") {
+              const pct = Math.round(((i + m.progress) / total) * 100);
+              progressBar.style.width = Math.max(8, pct) + "%";
+              progressText.textContent = `PDF scan: đang quét OCR trang ${pageNo}/${total} (${Math.round(m.progress * 100)}%)...`;
+            }
+          });
+          if (pageText) ocrTexts.push(pageText);
+        }
+        const combined = ocrTexts.join("\n\n").trim();
+        progressBar.style.width = "100%";
+        progressText.textContent = `Đã quét OCR xong PDF (${pdfRes.numPages} trang)!`;
+        ocrResultText.value = combined;
+        runUchiParseAndFill(combined, "PDF Scan OCR");
+      } catch (err) {
+        progressBar.style.width = "0%";
+        progressText.textContent = "Lỗi đọc PDF: " + err.message;
+        showToast("Không thể đọc file PDF: " + err.message);
+      }
+      return;
+    }
+
+    currentOcrImageUrl = URL.createObjectURL(fileOrBlob);
+    thumb.src = currentOcrImageUrl;
     progressText.textContent = "Đang kiểm tra QR / khởi tạo OCR tiếng Việt...";
 
     // 1) Try QR detection first (for CCCD photos)
@@ -1023,7 +1080,16 @@
     const statusText = document.getElementById("aiEnvStatusText");
     const modelSel = document.getElementById("aiModelSelect");
     const badge = document.getElementById("aiEngineBadge");
-    if (modelSel) modelSel.value = status.model || "gemini-2.5-flash";
+    const activeModel = status.model || "gemini-3.8-flash";
+    if (modelSel) {
+      if (!Array.from(modelSel.options).some(o => o.value === activeModel)) {
+        const opt = document.createElement("option");
+        opt.value = activeModel;
+        opt.textContent = activeModel;
+        modelSel.appendChild(opt);
+      }
+      modelSel.value = activeModel;
+    }
 
     if (statusText) {
       if (status.hasKey && status.source === "server-env") {
@@ -1041,7 +1107,7 @@
 
     if (badge) {
       if (status.hasKey) {
-        badge.textContent = `AI: Gemini .env (${status.model || "gemini-2.5-flash"})`;
+        badge.textContent = `AI: Gemini .env (${activeModel})`;
         badge.className = "badge badge-primary";
       } else {
         badge.textContent = "AI: Phân tích nội bộ (Chưa có .env Key)";
@@ -1122,14 +1188,52 @@
     showToast(`Đã điền ${lastAssetAiResult.assets.length} tài sản từ phân tích AI!`);
   }
 
-  function handleAssetAiImageFile(fileOrBlob) {
+  async function handleAssetAiImageFile(fileOrBlob) {
     if (!fileOrBlob) return;
     assetAiBlob = fileOrBlob;
+    assetAiPdfInfo = null;
     if (assetAiImageUrl) URL.revokeObjectURL(assetAiImageUrl);
-    assetAiImageUrl = URL.createObjectURL(fileOrBlob);
+    assetAiImageUrl = null;
 
-    document.getElementById("assetAiThumb").src = assetAiImageUrl;
-    document.getElementById("assetAiThumbWrap").classList.remove("section-hidden");
+    const thumbEl = document.getElementById("assetAiThumb");
+    const thumbWrap = document.getElementById("assetAiThumbWrap");
+    const fileMeta = document.getElementById("assetAiFileMeta");
+    const statusEl = document.getElementById("assetAiStatus");
+
+    if (pdf && pdf.isPdfFile(fileOrBlob)) {
+      statusEl.classList.remove("section-hidden");
+      statusEl.textContent = "Đang đọc file PDF tài sản...";
+      try {
+        assetAiPdfInfo = await pdf.extractPdfContent(fileOrBlob, {
+          onProgress: msg => { statusEl.textContent = msg; }
+        });
+        if (assetAiPdfInfo.previewUrl) {
+          assetAiImageUrl = assetAiPdfInfo.previewUrl;
+          thumbEl.src = assetAiPdfInfo.previewUrl;
+          thumbWrap.classList.remove("section-hidden");
+        }
+        if (fileMeta) {
+          fileMeta.textContent = `PDF: ${fileOrBlob.name || "tailieu.pdf"} (${assetAiPdfInfo.numPages} trang)`;
+          fileMeta.classList.remove("section-hidden");
+        }
+        if (!assetAiPdfInfo.isScannedPdf && assetAiPdfInfo.text) {
+          document.getElementById("assetAiTextInput").value = assetAiPdfInfo.text;
+        }
+      } catch (err) {
+        statusEl.textContent = "Lỗi đọc PDF: " + err.message;
+        showToast("Không thể đọc file PDF: " + err.message);
+        return;
+      }
+    } else {
+      assetAiImageUrl = URL.createObjectURL(fileOrBlob);
+      thumbEl.src = assetAiImageUrl;
+      thumbWrap.classList.remove("section-hidden");
+      if (fileMeta) {
+        fileMeta.textContent = "";
+        fileMeta.classList.add("section-hidden");
+      }
+    }
+
     applySectionMasking();
     runAssetAiAnalysis();
   }
@@ -1140,7 +1244,7 @@
     const runBtn = document.getElementById("btnRunAssetAi");
 
     if (!assetAiBlob && !rawText) {
-      showToast("Hãy chọn/dán ảnh giấy tờ tài sản hoặc nhập mô tả tài sản để AI phân tích.");
+      showToast("Hãy chọn/dán ảnh hoặc file PDF giấy tờ tài sản, hoặc nhập mô tả tài sản để AI phân tích.");
       return;
     }
 
@@ -1152,6 +1256,7 @@
     try {
       const res = await assetAI.analyzeAssetSmart({
         imageBlob: assetAiBlob,
+        pdfInfo: assetAiPdfInfo,
         text: rawText,
         onProgress: msg => {
           statusEl.textContent = msg;
@@ -1424,9 +1529,15 @@
 
     document.getElementById("btnRemoveAssetAiImage").addEventListener("click", () => {
       assetAiBlob = null;
+      assetAiPdfInfo = null;
       if (assetAiImageUrl) {
         URL.revokeObjectURL(assetAiImageUrl);
         assetAiImageUrl = null;
+      }
+      const fileMeta = document.getElementById("assetAiFileMeta");
+      if (fileMeta) {
+        fileMeta.textContent = "";
+        fileMeta.classList.add("section-hidden");
       }
       document.getElementById("assetAiThumbWrap").classList.add("section-hidden");
     });

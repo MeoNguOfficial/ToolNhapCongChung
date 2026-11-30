@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script defer src="js/utils.js"></script>
+  <script defer src="js/pdf.js"></script>
   <script defer src="js/scanner.js"></script>
   <script defer src="js/asset-ai.js"></script>
   <script defer src="js/excel.js"></script>
@@ -64,7 +65,7 @@
           <div class="scanner-body" id="scannerBody">
             <div class="scanner-tabs">
               <button type="button" class="scanner-tab active" data-scan-mode="paste">1. Dán từ trang UCHI (Ctrl+A → Ctrl+C)</button>
-              <button type="button" class="scanner-tab" data-scan-mode="image">2. Quét từ Ảnh chụp màn hình (OCR / QR)</button>
+              <button type="button" class="scanner-tab" data-scan-mode="image">2. Quét từ Ảnh hoặc File PDF</button>
               <button type="button" class="scanner-tab" data-scan-mode="qr">3. Quét mã QR trên CCCD</button>
             </div>
 
@@ -78,12 +79,12 @@
               </div>
             </div>
 
-            <!-- Mode 2: Image OCR -->
+            <!-- Mode 2: Image OCR & PDF -->
             <div id="scanPanelImage" class="section-hidden">
               <div class="drop-zone" id="ocrDropZone">
-                <strong>Kéo thả ảnh chụp màn hình UCHI / ảnh CCCD vào đây</strong>, bấm để chọn file ảnh, hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh từ clipboard.
-                <div class="hint" style="margin-top:4px;">Hỗ trợ nhận diện tiếng Việt (Tesseract OCR) &amp; đọc mã QR CCCD từ ảnh.</div>
-                <input type="file" id="fileOcrImage" accept="image/*" style="display:none" />
+                <strong>Kéo thả ảnh (UCHI / CCCD) hoặc file PDF vào đây</strong>, bấm để chọn file, hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh từ clipboard.
+                <div class="hint" style="margin-top:4px;">Hỗ trợ đọc text trực tiếp từ file PDF (kể cả PDF scan dùng OCR tiếng Việt) &amp; đọc mã QR CCCD từ ảnh.</div>
+                <input type="file" id="fileOcrImage" accept="image/*,.pdf,application/pdf" style="display:none" />
               </div>
 
               <div class="progress-wrap section-hidden" id="ocrProgressWrap">
@@ -92,9 +93,9 @@
               </div>
 
               <div class="ocr-preview-wrap section-hidden" id="ocrPreviewWrap">
-                <img id="ocrThumb" class="ocr-thumb" alt="Ảnh đang quét" />
+                <img id="ocrThumb" class="ocr-thumb" alt="Ảnh / PDF đang quét" />
                 <div class="field">
-                  <label for="ocrResultText">Nội dung quét được từ ảnh (có thể sửa nhanh rồi nhấn Điền lại):</label>
+                  <label for="ocrResultText">Nội dung quét được từ ảnh / PDF (có thể sửa nhanh rồi nhấn Điền lại):</label>
                   <textarea id="ocrResultText" rows="6"></textarea>
                   <div>
                     <button type="button" class="btn btn-primary btn-small" id="btnParseOcrText">Phân tích lại &amp; Điền vào Form</button>
@@ -213,9 +214,8 @@
                 <div class="field">
                   <label for="aiModelSelect">Model Gemini</label>
                   <select id="aiModelSelect">
-                    <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh, khuyên dùng)</option>
-                    <option value="gemini-2.5-pro">gemini-2.5-pro (Chính xác cao)</option>
-                    <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                    <option value="gemini-3.8-flash">gemini-3.8-flash (Mới nhất, khuyên dùng)</option>
+                    <option value="gemini-3.8-pro">gemini-3.8-pro (Chính xác cao)</option>
                   </select>
                 </div>
                 <div class="field" style="justify-content:flex-end;">
@@ -236,13 +236,14 @@
               <div class="grid-2">
                 <div>
                   <div class="drop-zone asset-drop-zone" id="assetAiDropZone">
-                    <strong>Kéo thả / Chọn ảnh giấy tờ tài sản (Sổ đỏ, Đăng ký xe...)</strong>
+                    <strong>Kéo thả / Chọn ảnh hoặc file PDF giấy tờ tài sản (Sổ đỏ, Đăng ký xe, HĐ...)</strong>
                     <div class="hint" style="margin-top:4px;">Hoặc bấm vào đây rồi nhấn <strong>Ctrl+V</strong> để dán ảnh chụp tài sản từ clipboard.</div>
-                    <input type="file" id="fileAssetAiImage" accept="image/*" style="display:none" />
+                    <input type="file" id="fileAssetAiImage" accept="image/*,.pdf,application/pdf" style="display:none" />
                   </div>
                   <div class="asset-ai-thumb-wrap section-hidden" id="assetAiThumbWrap">
-                    <img id="assetAiThumb" class="ocr-thumb" alt="Ảnh tài sản đang quét" />
-                    <button type="button" class="btn btn-danger btn-small" id="btnRemoveAssetAiImage" style="margin-top:6px;">Bỏ ảnh</button>
+                    <img id="assetAiThumb" class="ocr-thumb" alt="Ảnh / PDF tài sản đang quét" />
+                    <div class="hint section-hidden" id="assetAiFileMeta" style="margin-top:4px;"></div>
+                    <button type="button" class="btn btn-danger btn-small" id="btnRemoveAssetAiImage" style="margin-top:6px;">Bỏ file</button>
                   </div>
                 </div>
 
