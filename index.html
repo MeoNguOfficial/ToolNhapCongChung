@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tool Nhập Sổ Công Chứng</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script defer src="js/utils.js"></script>
+  <script defer src="js/scanner.js"></script>
+  <script defer src="js/excel.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-brand">
+      <h1>TOOL NHẬP SỔ CÔNG CHỨNG</h1>
+      <span class="header-subtitle">Hỗ trợ quét UCHI / Ảnh OCR / QR CCCD &amp; Tìm kiếm nhanh</span>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="btn btn-privacy-active btn-small" id="btnToggleGlobalPrivacy" title="Phím tắt: Alt+H">🔒 Bảo mật: Đang ẩn (Hiện tất cả)</button>
+      <button type="button" class="btn btn-secondary btn-small" id="btnCopyAll">Copy toàn bộ bảng (Excel)</button>
+      <button type="button" class="btn btn-secondary btn-small" id="btnExportExcel">Xuất Excel (.xlsx)</button>
+      <button type="button" class="btn btn-secondary btn-small" id="btnExportJson">Xuất JSON (.json)</button>
+      <button type="button" class="btn btn-secondary btn-small" id="btnExportTxt">Xuất TXT (.txt)</button>
+      <button type="button" class="btn btn-secondary btn-small" id="btnImportJson">Nạp file JSON</button>
+      <input type="file" id="fileImportJson" accept=".json" style="display:none" />
+      <button type="button" class="btn btn-danger btn-small" id="btnClearAll">Xóa tất cả</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="view-tabs">
+      <button type="button" class="view-tab active" data-view="all">Hiển thị tất cả</button>
+      <button type="button" class="view-tab" data-view="form">Nhập &amp; Quét hồ sơ</button>
+      <button type="button" class="view-tab" data-view="list">Danh sách đã nhập (<span id="tabListCount">0</span>)</button>
+    </div>
+
+    <!-- PHẦN 1: QUÉT TỰ ĐỘNG & FORM NHẬP HỒ SƠ -->
+    <section id="sectionForm">
+      <div class="card">
+        <div class="section-title">
+          <div class="section-title-left">
+            <span>Thông tin hồ sơ công chứng</span>
+            <span class="badge badge-primary" id="editModeBadge">Chế độ: Thêm mới</span>
+          </div>
+          <span class="hint">Hỗ trợ tự động điền từ trang Chi tiết hợp đồng UCHI, ảnh chụp OCR hoặc QR CCCD</span>
+        </div>
+
+        <!-- KHUNG QUÉT & AUTO ĐIỀN NỘI DUNG -->
+        <div class="scanner-box">
+          <div class="scanner-header">
+            <div class="scanner-title">
+              <span>Quét &amp; Tự động điền nội dung (UCHI / Ảnh / QR CCCD)</span>
+              <span class="badge badge-info">Auto-Fill</span>
+            </div>
+            <div class="inline-actions">
+              <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="scanner">👁️ Hiện vùng quét</button>
+              <button type="button" class="btn btn-secondary btn-small" id="btnToggleScanner">Thu gọn</button>
+            </div>
+          </div>
+
+          <div class="scanner-body" id="scannerBody">
+            <div class="scanner-tabs">
+              <button type="button" class="scanner-tab active" data-scan-mode="paste">1. Dán từ trang UCHI (Ctrl+A → Ctrl+C)</button>
+              <button type="button" class="scanner-tab" data-scan-mode="image">2. Quét từ Ảnh chụp màn hình (OCR / QR)</button>
+              <button type="button" class="scanner-tab" data-scan-mode="qr">3. Quét mã QR trên CCCD</button>
+            </div>
+
+            <!-- Mode 1: Paste text / HTML from UCHI -->
+            <div id="scanPanelPaste">
+              <textarea id="scanPasteArea" rows="4" placeholder="Mở trang 'Chi tiết hợp đồng công chứng' trên UCHI → nhấn Ctrl+A rồi Ctrl+C → dán (Ctrl+V) vào đây để tự động tách &amp; điền toàn bộ form (hoặc dán ảnh chụp màn hình trực tiếp)..."></textarea>
+              <div class="actions" style="margin-top:8px;">
+                <button type="button" class="btn btn-primary btn-small" id="btnParseUchiText">Phân tích &amp; Điền vào Form</button>
+                <button type="button" class="btn btn-secondary btn-small" id="btnFillSampleUchi">Thử dữ liệu mẫu UCHI (như ảnh)</button>
+                <button type="button" class="btn btn-secondary btn-small" id="btnClearScan">Xóa vùng quét</button>
+              </div>
+            </div>
+
+            <!-- Mode 2: Image OCR -->
+            <div id="scanPanelImage" class="section-hidden">
+              <div class="drop-zone" id="ocrDropZone">
+                <strong>Kéo thả ảnh chụp màn hình UCHI / ảnh CCCD vào đây</strong>, bấm để chọn file ảnh, hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh từ clipboard.
+                <div class="hint" style="margin-top:4px;">Hỗ trợ nhận diện tiếng Việt (Tesseract OCR) &amp; đọc mã QR CCCD từ ảnh.</div>
+                <input type="file" id="fileOcrImage" accept="image/*" style="display:none" />
+              </div>
+
+              <div class="progress-wrap section-hidden" id="ocrProgressWrap">
+                <div class="progress-bar" id="ocrProgressBar"></div>
+                <div class="progress-text" id="ocrProgressText">Đang xử lý...</div>
+              </div>
+
+              <div class="ocr-preview-wrap section-hidden" id="ocrPreviewWrap">
+                <img id="ocrThumb" class="ocr-thumb" alt="Ảnh đang quét" />
+                <div class="field">
+                  <label for="ocrResultText">Nội dung quét được từ ảnh (có thể sửa nhanh rồi nhấn Điền lại):</label>
+                  <textarea id="ocrResultText" rows="6"></textarea>
+                  <div>
+                    <button type="button" class="btn btn-primary btn-small" id="btnParseOcrText">Phân tích lại &amp; Điền vào Form</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mode 3: QR CCCD -->
+            <div id="scanPanelQr" class="section-hidden">
+              <div class="search-bar" style="margin-bottom:0;">
+                <div class="search-input-wrap">
+                  <input type="text" id="qrCccdInput" placeholder="Quét máy đọc QR hoặc dán chuỗi QR CCCD (VD: 052090000379||ĐẶNG NGỌC THỊNH|20121990|Nữ|Thôn Hoà Đông, xã Phù Cát, tỉnh Gia Lai|13022025)" />
+                </div>
+                <button type="button" class="btn btn-primary btn-small" id="btnParseQrCccd">Thêm đương sự từ QR</button>
+              </div>
+              <div class="hint" style="margin-top:6px;">Mỗi lần quét QR CCCD sẽ tự động điền vào dòng Người trống đầu tiên hoặc thêm mới một Đương sự vào Cột 3.</div>
+            </div>
+
+            <!-- Smart Extraction Options -->
+            <div class="scanner-options">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="optShortenContract" checked />
+                Rút gọn số hợp đồng (004528/2026 → 4528)
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="optExtractBank" checked />
+                Tự tách Bên nhận thế chấp là Ngân hàng sang mục Ngân hàng
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="optShortenSpecialist" checked />
+                Rút gọn tên chuyên viên (Nguyễn Thị Ánh My → My)
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="optShortenAsset" />
+                Chỉ lấy số GCN ngắn gọn cho Tài sản
+              </label>
+            </div>
+
+            <div class="scan-summary section-hidden" id="scanSummary"></div>
+          </div>
+        </div>
+
+        <!-- FORM NHẬP LIỆU -->
+        <form id="notaryForm">
+          <div class="grid-4">
+            <div class="field">
+              <label for="soCongChung">Số công chứng *</label>
+              <input type="text" id="soCongChung" required placeholder="VD: 4528" />
+            </div>
+
+            <div class="field">
+              <label for="ngayCongChung">Ngày, tháng, năm công chứng *</label>
+              <input type="text" id="ngayCongChung" required placeholder="dd/mm/yyyy (VD: 12/10/2026)" />
+            </div>
+
+            <div class="field">
+              <label for="loaiHopDong">Loại hợp đồng, giao dịch *</label>
+              <input type="text" id="loaiHopDong" list="listLoaiHD" required placeholder="VD: Hợp đồng Thế Chấp Quyền Sử Dụng Đất" />
+              <datalist id="listLoaiHD">
+                <option value="Hợp đồng thế chấp"></option>
+                <option value="Hợp đồng Thế Chấp Quyền Sử Dụng Đất"></option>
+                <option value="Hợp đồng tặng cho"></option>
+                <option value="Hợp đồng chuyển nhượng"></option>
+                <option value="Hợp đồng ủy quyền"></option>
+              </datalist>
+            </div>
+
+            <div class="field">
+              <label for="congChungVien">Công chứng viên ký văn bản *</label>
+              <input type="text" id="congChungVien" list="listCCV" required placeholder="VD: THÁI CÔNG BÌNH" />
+              <datalist id="listCCV">
+                <option value="THÁI CÔNG BÌNH"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <!-- CỘT SỐ 3: NGƯỜI YÊU CẦU CÔNG CHỨNG -->
+          <div class="multi-box" id="boxPersons">
+            <div class="multi-header">
+              <div>
+                <strong>Cột 3 — Họ tên, CMND/Hộ chiếu/CCCD, Nơi cư trú của người yêu cầu công chứng</strong>
+                <div class="hint">Tên cá nhân / Tên công ty luôn tự động viết <strong>IN HOA</strong> và <strong>in đậm</strong>; chỉ in đậm thêm <strong>CCCD / MST</strong>, phần còn lại giữ chữ thường.</div>
+              </div>
+              <div class="inline-actions">
+                <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="persons">👁️ Hiện</button>
+                <button type="button" class="btn btn-secondary btn-small" id="btnAddPerson">+ Thêm người</button>
+              </div>
+            </div>
+            <div id="personsContainer"></div>
+          </div>
+
+          <!-- CỘT TÀI SẢN GIAO DỊCH -->
+          <div class="multi-box" id="boxAssets">
+            <div class="multi-header">
+              <div>
+                <strong>Tài sản là đối tượng của hợp đồng, giao dịch</strong>
+                <div class="hint">Có thể thêm nhiều tài sản (ví dụ nhiều GCN QSDĐ, xe, tài sản gắn liền với đất...).</div>
+              </div>
+              <div class="inline-actions">
+                <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="assets">👁️ Hiện</button>
+                <button type="button" class="btn btn-secondary btn-small" id="btnAddAsset">+ Thêm tài sản</button>
+              </div>
+            </div>
+            <div id="assetsContainer"></div>
+          </div>
+
+          <!-- CỘT NGÂN HÀNG -->
+          <div class="multi-box">
+            <div class="multi-header">
+              <div>
+                <strong>Ngân hàng</strong>
+                <div class="hint">Định dạng xuất ra ô: <code>[Ngân hàng] [Chi nhánh]</code> (dòng 1) và <code>[Tên đại diện ngân hàng]</code> (dòng 2).</div>
+              </div>
+            </div>
+
+            <div class="bank-card">
+              <div class="grid-3">
+                <div class="field">
+                  <label for="bankName">Ngân hàng</label>
+                  <input type="text" id="bankName" class="bank-watch" placeholder="VD: AGRIBANK" />
+                </div>
+                <div class="field">
+                  <label for="bankBranch">Chi nhánh</label>
+                  <input type="text" id="bankBranch" class="bank-watch" placeholder="VD: PHÙ CÁT" />
+                </div>
+                <div class="field">
+                  <label for="bankRep">Tên đại diện ngân hàng</label>
+                  <input type="text" id="bankRep" class="bank-watch" placeholder="VD: DANH" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="multi-box" id="boxFees">
+            <div class="multi-header">
+              <div>
+                <strong>Thu phí, thù lao &amp; Ghi chú</strong>
+                <span class="hint">Tự động chuẩn hóa thành Number khi sang Excel.</span>
+              </div>
+              <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="fees">👁️ Hiện</button>
+            </div>
+
+            <div class="grid-3">
+              <div class="field">
+                <label class="highlight-label" for="thuLao">Thù lao công chứng, chi phí khác</label>
+                <input type="text" id="thuLao" placeholder="VD: 150.000 hoặc 100.000 + 50.000" />
+              </div>
+
+              <div class="field">
+                <label class="highlight-label" for="phiCongChung">Phí công chứng</label>
+                <input type="text" id="phiCongChung" placeholder="VD: 400.000" />
+              </div>
+
+              <div class="field">
+                <label for="tenChuyenVien">Tên chuyên viên</label>
+                <input type="text" id="tenChuyenVien" list="listChuyenVien" placeholder="VD: Na, My, Hà, Tùng..." />
+                <datalist id="listChuyenVien">
+                  <option value="Na"></option>
+                  <option value="My"></option>
+                  <option value="Hà"></option>
+                  <option value="Tùng"></option>
+                </datalist>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 10px;">
+              <label class="highlight-label" for="ghiChu">Ghi chú</label>
+              <textarea id="ghiChu" placeholder="Nhập ghi chú (nếu có nhiều dòng, mỗi dòng 1 ý)..."></textarea>
+            </div>
+          </div>
+
+          <div class="multi-box" id="boxPreviews">
+            <div class="multi-header">
+              <strong>Xem trước định dạng cột xuất Excel</strong>
+              <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="previews">👁️ Hiện</button>
+            </div>
+            <div class="grid-3">
+              <div>
+                <label>Xem trước cột 3 (Người yêu cầu):</label>
+                <div class="preview-box" id="previewPersons"></div>
+              </div>
+              <div>
+                <label>Xem trước cột Tài sản:</label>
+                <div class="preview-box" id="previewAssets"></div>
+              </div>
+              <div>
+                <label>Xem trước cột Ngân hàng:</label>
+                <div class="preview-box" id="previewBanks"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" id="submitBtn">Lưu vào danh sách</button>
+            <button type="button" class="btn btn-secondary" id="btnResetForm">Làm mới form</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- PHẦN 2: DANH SÁCH ĐÃ NHẬP & TÌM KIẾM -->
+    <section id="sectionList">
+      <div class="card">
+        <div class="section-title">
+          <div class="section-title-left">
+            <span>Danh sách đã nhập (<span id="recordCount">0</span> hồ sơ)</span>
+            <span class="badge">Chuột phải vào dòng để thao tác</span>
+          </div>
+          <div class="inline-actions">
+            <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="table">👁️ Hiện bảng</button>
+            <span class="hint">2 cột tiền xuất/dán sang Excel ở định dạng Number</span>
+          </div>
+        </div>
+
+        <div class="search-bar">
+          <div class="search-input-wrap">
+            <input type="text" id="recordsSearchInput" placeholder="Tìm kiếm trên danh sách đã nhập (Số CC, Tên, CCCD, Tài sản, Ngân hàng, Chuyên viên — hỗ trợ không dấu)..." />
+          </div>
+          <select id="recordsSearchCol" class="search-select">
+            <option value="all">Tất cả các cột</option>
+            <option value="soCongChung">Số công chứng</option>
+            <option value="ngayCongChung">Ngày công chứng</option>
+            <option value="nguoiYeuCau">Người yêu cầu / CCCD</option>
+            <option value="loaiHopDong">Loại hợp đồng</option>
+            <option value="congChungVien">Công chứng viên</option>
+            <option value="taiSan">Tài sản</option>
+            <option value="nganHang">Ngân hàng</option>
+            <option value="tenChuyenVien">Chuyên viên</option>
+            <option value="ghiChu">Ghi chú</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-small" id="btnClearRecordsFilter">Xóa lọc</button>
+        </div>
+
+        <div class="search-meta">
+          <span id="recordsFilterCount"></span>
+          <span class="stats-strip" id="recordsMoneyStats"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Số công chứng</th>
+                <th>Ngày, tháng, năm công chứng</th>
+                <th>Họ tên, CMND/Hộ chiếu/CCCD, Nơi cư trú của người yêu cầu công chứng</th>
+                <th>Loại hợp đồng, giao dịch</th>
+                <th>Họ tên công chứng viên ký văn bản công chứng</th>
+                <th class="yellow">Thù lao công chứng, chi phí khác</th>
+                <th class="yellow">Phí công chứng</th>
+                <th>Tài sản là đối tượng của hợp đồng, giao dịch</th>
+                <th class="yellow">Ghi chú</th>
+                <th>Tên chuyên viên</th>
+                <th>Ngân hàng</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Context menu chuột phải trên dòng -->
+  <div class="context-menu section-hidden" id="rowContextMenu" role="menu">
+    <div class="context-menu-header" id="ctxMenuHeader">Hồ sơ #—</div>
+    <button type="button" class="context-menu-item" id="ctxToggleRowPrivacy">👁️ Hiện dòng này</button>
+    <button type="button" class="context-menu-item" id="ctxCopyRow">Copy dòng (chuẩn Excel)</button>
+    <button type="button" class="context-menu-item" id="ctxEditRow">Sửa hồ sơ</button>
+    <div class="context-menu-divider"></div>
+    <button type="button" class="context-menu-item danger" id="ctxDeleteRow">Xóa hồ sơ</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</body>
+</html>
