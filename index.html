@@ -17,9 +17,11 @@
   <header>
     <div class="header-brand">
       <h1>TOOL NHẬP SỔ CÔNG CHỨNG</h1>
-      <span class="header-subtitle">Hỗ trợ quét UCHI / Ảnh OCR / QR CCCD &amp; Tìm kiếm nhanh</span>
+      <span class="header-subtitle">Quản lý sổ công chứng • Quét UCHI / PDF / Ảnh / QR CCCD • AI Tài sản</span>
     </div>
     <div class="toolbar">
+      <button type="button" class="btn btn-add-hero btn-small" id="btnOpenAddModal">+ Thêm hồ sơ mới</button>
+      <button type="button" class="btn btn-info btn-small" id="btnOpenPdfReaderModal">📄 Đọc PDF lấy text</button>
       <button type="button" class="btn btn-privacy-active btn-small" id="btnToggleGlobalPrivacy" title="Phím tắt: Alt+H">🔒 Bảo mật: Đang ẩn (Hiện tất cả)</button>
       <button type="button" class="btn btn-secondary btn-small" id="btnCopyAll">Copy toàn bộ bảng (Excel)</button>
       <button type="button" class="btn btn-secondary btn-small" id="btnExportExcel">Xuất Excel (.xlsx)</button>
@@ -31,29 +33,87 @@
     </div>
   </header>
 
-  <div class="container">
-    <div class="view-tabs">
-      <button type="button" class="view-tab active" data-view="all">Hiển thị tất cả</button>
-      <button type="button" class="view-tab" data-view="form">Nhập &amp; Quét hồ sơ</button>
-      <button type="button" class="view-tab" data-view="list">Danh sách đã nhập (<span id="tabListCount">0</span>)</button>
-    </div>
-
-    <!-- PHẦN 1: QUÉT TỰ ĐỘNG & FORM NHẬP HỒ SƠ -->
-    <section id="sectionForm">
+  <main class="container">
+    <!-- MÀN HÌNH CHÍNH: DANH SÁCH ĐÃ NHẬP & TÌM KIẾM -->
+    <section id="sectionList">
       <div class="card">
         <div class="section-title">
           <div class="section-title-left">
-            <span>Thông tin hồ sơ công chứng</span>
-            <span class="badge badge-primary" id="editModeBadge">Chế độ: Thêm mới</span>
+            <span>Danh sách đã nhập (<span id="recordCount">0</span> hồ sơ)</span>
+            <span class="badge">Chuột phải vào dòng để thao tác</span>
           </div>
-          <span class="hint">Hỗ trợ tự động điền từ trang Chi tiết hợp đồng UCHI, ảnh chụp OCR hoặc QR CCCD</span>
+          <div class="inline-actions">
+            <button type="button" class="btn btn-primary btn-small" id="btnAddFromTableHeader">+ Thêm mới</button>
+            <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="table">👁️ Hiện bảng</button>
+            <span class="hint">2 cột tiền xuất/dán sang Excel ở định dạng Number</span>
+          </div>
         </div>
 
+        <div class="search-bar">
+          <div class="search-input-wrap">
+            <input type="text" id="recordsSearchInput" placeholder="Tìm kiếm trên danh sách đã nhập (Số CC, Tên, CCCD, Tài sản, Ngân hàng, Chuyên viên — hỗ trợ không dấu)..." />
+          </div>
+          <select id="recordsSearchCol" class="search-select">
+            <option value="all">Tất cả các cột</option>
+            <option value="soCongChung">Số công chứng</option>
+            <option value="ngayCongChung">Ngày công chứng</option>
+            <option value="nguoiYeuCau">Người yêu cầu / CCCD</option>
+            <option value="loaiHopDong">Loại hợp đồng</option>
+            <option value="congChungVien">Công chứng viên</option>
+            <option value="taiSan">Tài sản</option>
+            <option value="nganHang">Ngân hàng</option>
+            <option value="tenChuyenVien">Chuyên viên</option>
+            <option value="ghiChu">Ghi chú</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-small" id="btnClearRecordsFilter">Xóa lọc</button>
+        </div>
+
+        <div class="search-meta">
+          <span id="recordsFilterCount"></span>
+          <span class="stats-strip" id="recordsMoneyStats"></span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Số công chứng</th>
+                <th>Ngày, tháng, năm công chứng</th>
+                <th>Họ tên, CMND/Hộ chiếu/CCCD, Nơi cư trú của người yêu cầu công chứng</th>
+                <th>Loại hợp đồng, giao dịch</th>
+                <th>Họ tên công chứng viên ký văn bản công chứng</th>
+                <th class="yellow">Thù lao công chứng, chi phí khác</th>
+                <th class="yellow">Phí công chứng</th>
+                <th>Tài sản là đối tượng của hợp đồng, giao dịch</th>
+                <th class="yellow">Ghi chú</th>
+                <th>Tên chuyên viên</th>
+                <th>Ngân hàng</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- HỘP THOẠI THÊM / SỬA HỒ SƠ CÔNG CHỨNG (CUỘN ĐƯỢC) -->
+  <div class="modal-backdrop section-hidden" id="recordModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog modal-dialog-xl">
+      <div class="modal-header">
+        <div class="section-title-left">
+          <h2 class="modal-title" id="modalTitle">Thêm hồ sơ công chứng mới</h2>
+          <span class="badge badge-primary" id="editModeBadge">Chế độ: Thêm mới</span>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnCloseRecordModal" title="Đóng (Esc)">✕</button>
+      </div>
+
+      <div class="modal-body" id="recordModalBody">
         <!-- KHUNG QUÉT & AUTO ĐIỀN NỘI DUNG -->
         <div class="scanner-box">
           <div class="scanner-header">
             <div class="scanner-title">
-              <span>Quét &amp; Tự động điền nội dung (UCHI / Ảnh / QR CCCD)</span>
+              <span>Quét &amp; Tự động điền nội dung (UCHI / PDF / Ảnh / QR CCCD)</span>
               <span class="badge badge-info">Auto-Fill</span>
             </div>
             <div class="inline-actions">
@@ -65,13 +125,13 @@
           <div class="scanner-body" id="scannerBody">
             <div class="scanner-tabs">
               <button type="button" class="scanner-tab active" data-scan-mode="paste">1. Dán từ trang UCHI (Ctrl+A → Ctrl+C)</button>
-              <button type="button" class="scanner-tab" data-scan-mode="image">2. Quét từ Ảnh hoặc File PDF</button>
+              <button type="button" class="scanner-tab" data-scan-mode="image">2. Đọc File PDF hoặc Ảnh (OCR / QR)</button>
               <button type="button" class="scanner-tab" data-scan-mode="qr">3. Quét mã QR trên CCCD</button>
             </div>
 
             <!-- Mode 1: Paste text / HTML from UCHI -->
             <div id="scanPanelPaste">
-              <textarea id="scanPasteArea" rows="4" placeholder="Mở trang 'Chi tiết hợp đồng công chứng' trên UCHI → nhấn Ctrl+A rồi Ctrl+C → dán (Ctrl+V) vào đây để tự động tách &amp; điền toàn bộ form (hoặc dán ảnh chụp màn hình trực tiếp)..."></textarea>
+              <textarea id="scanPasteArea" rows="4" placeholder="Mở trang 'Chi tiết hợp đồng công chứng' trên UCHI → nhấn Ctrl+A rồi Ctrl+C → dán (Ctrl+V) vào đây để tự động tách &amp; điền toàn bộ form (hoặc kéo thả file PDF / dán ảnh chụp màn hình trực tiếp)..."></textarea>
               <div class="actions" style="margin-top:8px;">
                 <button type="button" class="btn btn-primary btn-small" id="btnParseUchiText">Phân tích &amp; Điền vào Form</button>
                 <button type="button" class="btn btn-secondary btn-small" id="btnFillSampleUchi">Thử dữ liệu mẫu UCHI (như ảnh)</button>
@@ -82,7 +142,7 @@
             <!-- Mode 2: Image OCR & PDF -->
             <div id="scanPanelImage" class="section-hidden">
               <div class="drop-zone" id="ocrDropZone">
-                <strong>Kéo thả ảnh (UCHI / CCCD) hoặc file PDF vào đây</strong>, bấm để chọn file, hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh từ clipboard.
+                <strong>Kéo thả file PDF hoặc ảnh (UCHI / CCCD) vào đây</strong>, bấm để chọn file, hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh từ clipboard.
                 <div class="hint" style="margin-top:4px;">Hỗ trợ đọc text trực tiếp từ file PDF (kể cả PDF scan dùng OCR tiếng Việt) &amp; đọc mã QR CCCD từ ảnh.</div>
                 <input type="file" id="fileOcrImage" accept="image/*,.pdf,application/pdf" style="display:none" />
               </div>
@@ -95,10 +155,11 @@
               <div class="ocr-preview-wrap section-hidden" id="ocrPreviewWrap">
                 <img id="ocrThumb" class="ocr-thumb" alt="Ảnh / PDF đang quét" />
                 <div class="field">
-                  <label for="ocrResultText">Nội dung quét được từ ảnh / PDF (có thể sửa nhanh rồi nhấn Điền lại):</label>
+                  <label for="ocrResultText">Nội dung quét được từ PDF / ảnh (có thể sửa nhanh hoặc copy):</label>
                   <textarea id="ocrResultText" rows="6"></textarea>
-                  <div>
+                  <div class="inline-actions">
                     <button type="button" class="btn btn-primary btn-small" id="btnParseOcrText">Phân tích lại &amp; Điền vào Form</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="btnCopyOcrText">📋 Copy text</button>
                   </div>
                 </div>
               </div>
@@ -194,7 +255,7 @@
               <div>
                 <strong>Tài sản là đối tượng của hợp đồng, giao dịch</strong>
                 <span class="badge badge-info" id="aiEngineBadge">AI: Phân tích nội bộ</span>
-                <div class="hint">Quét ảnh giấy tờ tài sản (Sổ đỏ/GCN, Đăng ký xe...) hoặc dán mô tả để AI tự nhận diện loại tài sản và trích xuất chuẩn sổ công chứng.</div>
+                <div class="hint">Quét ảnh hoặc file PDF giấy tờ tài sản (Sổ đỏ/GCN, Đăng ký xe...) hoặc dán mô tả để AI tự nhận diện loại tài sản và trích xuất chuẩn sổ công chứng.</div>
               </div>
               <div class="inline-actions">
                 <button type="button" class="btn btn-info btn-small" id="btnToggleAssetAi">🤖 Quét &amp; Phân tích AI</button>
@@ -363,75 +424,73 @@
               </div>
             </div>
           </div>
-
-          <div class="actions">
-            <button type="submit" class="btn btn-primary" id="submitBtn">Lưu vào danh sách</button>
-            <button type="button" class="btn btn-secondary" id="btnResetForm">Làm mới form</button>
-          </div>
         </form>
       </div>
-    </section>
 
-    <!-- PHẦN 2: DANH SÁCH ĐÃ NHẬP & TÌM KIẾM -->
-    <section id="sectionList">
-      <div class="card">
-        <div class="section-title">
-          <div class="section-title-left">
-            <span>Danh sách đã nhập (<span id="recordCount">0</span> hồ sơ)</span>
-            <span class="badge">Chuột phải vào dòng để thao tác</span>
-          </div>
-          <div class="inline-actions">
-            <button type="button" class="btn btn-secondary btn-small privacy-toggle-btn" data-privacy-section="table">👁️ Hiện bảng</button>
-            <span class="hint">2 cột tiền xuất/dán sang Excel ở định dạng Number</span>
-          </div>
-        </div>
-
-        <div class="search-bar">
-          <div class="search-input-wrap">
-            <input type="text" id="recordsSearchInput" placeholder="Tìm kiếm trên danh sách đã nhập (Số CC, Tên, CCCD, Tài sản, Ngân hàng, Chuyên viên — hỗ trợ không dấu)..." />
-          </div>
-          <select id="recordsSearchCol" class="search-select">
-            <option value="all">Tất cả các cột</option>
-            <option value="soCongChung">Số công chứng</option>
-            <option value="ngayCongChung">Ngày công chứng</option>
-            <option value="nguoiYeuCau">Người yêu cầu / CCCD</option>
-            <option value="loaiHopDong">Loại hợp đồng</option>
-            <option value="congChungVien">Công chứng viên</option>
-            <option value="taiSan">Tài sản</option>
-            <option value="nganHang">Ngân hàng</option>
-            <option value="tenChuyenVien">Chuyên viên</option>
-            <option value="ghiChu">Ghi chú</option>
-          </select>
-          <button type="button" class="btn btn-secondary btn-small" id="btnClearRecordsFilter">Xóa lọc</button>
-        </div>
-
-        <div class="search-meta">
-          <span id="recordsFilterCount"></span>
-          <span class="stats-strip" id="recordsMoneyStats"></span>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Số công chứng</th>
-                <th>Ngày, tháng, năm công chứng</th>
-                <th>Họ tên, CMND/Hộ chiếu/CCCD, Nơi cư trú của người yêu cầu công chứng</th>
-                <th>Loại hợp đồng, giao dịch</th>
-                <th>Họ tên công chứng viên ký văn bản công chứng</th>
-                <th class="yellow">Thù lao công chứng, chi phí khác</th>
-                <th class="yellow">Phí công chứng</th>
-                <th>Tài sản là đối tượng của hợp đồng, giao dịch</th>
-                <th class="yellow">Ghi chú</th>
-                <th>Tên chuyên viên</th>
-                <th>Ngân hàng</th>
-              </tr>
-            </thead>
-            <tbody id="recordsBody"></tbody>
-          </table>
+      <div class="modal-footer">
+        <span class="hint">Nhấn Esc để đóng hộp thoại</span>
+        <div class="inline-actions">
+          <button type="button" class="btn btn-secondary" id="btnCancelRecordModal">Đóng</button>
+          <button type="button" class="btn btn-secondary" id="btnResetForm">Làm mới form</button>
+          <button type="button" class="btn btn-info" id="btnSaveAndContinue">Lưu &amp; Nhập tiếp</button>
+          <button type="submit" form="notaryForm" class="btn btn-primary" id="submitBtn">Lưu vào danh sách</button>
         </div>
       </div>
-    </section>
+    </div>
+  </div>
+
+  <!-- HỘP THOẠI ĐỌC PDF LẤY TEXT (CUỘN ĐƯỢC) -->
+  <div class="modal-backdrop section-hidden" id="pdfReaderModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="pdfReaderModalTitle">
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <div class="section-title-left">
+          <h2 class="modal-title" id="pdfReaderModalTitle">Đọc file PDF lấy nội dung text</h2>
+          <span class="badge badge-info" id="pdfReaderBadge">PDF → Text</span>
+        </div>
+        <button type="button" class="modal-close-btn" id="btnClosePdfReaderModal" title="Đóng (Esc)">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="drop-zone" id="pdfReaderDropZone">
+          <strong>Kéo thả hoặc bấm để chọn file PDF cần lấy text</strong>
+          <div class="hint" style="margin-top:4px;">Hỗ trợ cả PDF có sẵn text tiếng Việt lẫn PDF dạng scan (tự động OCR hoặc dùng Gemini AI nếu có key trong <code>.env</code>).</div>
+          <input type="file" id="filePdfReader" accept=".pdf,application/pdf" style="display:none" />
+        </div>
+
+        <div class="scanner-options" style="margin-top:10px;">
+          <label class="checkbox-inline">
+            <input type="checkbox" id="optPdfPageMarkers" checked />
+            Ghi rõ phân cách trang (--- Trang 1/N ---)
+          </label>
+        </div>
+
+        <div class="progress-wrap section-hidden" id="pdfReaderProgressWrap">
+          <div class="progress-bar" id="pdfReaderProgressBar"></div>
+          <div class="progress-text" id="pdfReaderProgressText">Đang xử lý PDF...</div>
+        </div>
+
+        <div class="ocr-preview-wrap section-hidden" id="pdfReaderResultWrap">
+          <div>
+            <img id="pdfReaderThumb" class="ocr-thumb" alt="Trang 1 PDF" />
+            <div class="hint" id="pdfReaderMeta" style="margin-top:6px; text-align:center;"></div>
+          </div>
+          <div class="field">
+            <label for="pdfReaderOutput">Nội dung text lấy được từ PDF (có thể chỉnh sửa hoặc copy):</label>
+            <textarea id="pdfReaderOutput" rows="13" placeholder="Nội dung text từ file PDF sẽ hiển thị tại đây..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="hint">Có thể gửi trực tiếp text PDF sang Form UCHI hoặc AI Tài sản</span>
+        <div class="inline-actions">
+          <button type="button" class="btn btn-secondary" id="btnClosePdfReaderFooter">Đóng</button>
+          <button type="button" class="btn btn-secondary" id="btnCopyPdfText" disabled>📋 Copy toàn bộ text</button>
+          <button type="button" class="btn btn-info" id="btnPdfToAssetAi" disabled>🤖 Phân tích Tài sản (AI)</button>
+          <button type="button" class="btn btn-primary" id="btnPdfToUchiForm" disabled>📝 Điền vào Form (UCHI)</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Context menu chuột phải trên dòng -->

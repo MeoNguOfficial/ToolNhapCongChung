@@ -66,35 +66,19 @@ header h1 {
   padding: 0 16px 32px;
 }
 
-/* View Switcher Bar */
-.view-tabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
+body.modal-open {
+  overflow: hidden;
 }
 
-.view-tab {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 6px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-  transition: all 0.15s ease;
+.btn-add-hero {
+  background: #ffd43b;
+  color: #1f2328;
+  border: 1px solid #f0b400;
+  font-weight: 700;
 }
 
-.view-tab:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.view-tab.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #fff;
+.btn-add-hero:hover:not(:disabled) {
+  background: #fcc419;
 }
 
 .section-hidden {
@@ -846,6 +830,108 @@ mark.hl {
   font-weight: 600;
 }
 
+/* Scrollable Add/Edit & PDF Reader Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.56);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-dialog {
+  width: min(1240px, 100%);
+  max-height: 92vh;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-dialog-xl {
+  width: min(1260px, 100%);
+}
+
+.modal-dialog-lg {
+  width: min(940px, 100%);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background: #f6f8fa;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-close-btn:hover {
+  background: #ffebe9;
+  color: var(--danger);
+  border-color: rgba(207, 34, 46, 0.35);
+}
+
+.modal-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  background: #f6f8fa;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+@media (max-width: 680px) {
+  .modal-backdrop {
+    padding: 6px;
+  }
+  .modal-dialog {
+    max-height: 96vh;
+  }
+  .modal-body {
+    padding: 12px;
+  }
+}
+
 .toast {
   position: fixed;
   bottom: 20px;
@@ -858,7 +944,7 @@ mark.hl {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
-  z-index: 999;
+  z-index: 1250;
   max-width: 420px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }

@@ -3,6 +3,8 @@
 
   const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
   const PDFJS_WORKER_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  const PDFJS_CMAP_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/";
+  const PDFJS_FONTS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/";
 
   let pdfjsPromise = null;
 
@@ -129,26 +131,35 @@
 
   async function extractPdfContent(file, options) {
     const opts = Object.assign({
-      maxTextPages: 15,
-      maxRenderPages: 5,
+      maxTextPages: 50,
+      maxRenderPages: 8,
       renderScale: 1.7,
+      includePageMarkers: false,
       onProgress: null
     }, options || {});
 
-    const notify = msg => {
-      if (typeof opts.onProgress === "function") opts.onProgress(msg);
+    const notify = (msg, pct) => {
+      if (typeof opts.onProgress === "function") opts.onProgress(msg, pct);
     };
 
-    notify("Đang tải trình đọc PDF...");
+    notify("Đang tải trình đọc PDF...", 5);
     const pdfjsLib = await loadPdfJs();
     const buf = await file.arrayBuffer();
 
     const useWorker = Boolean(global.location && /^https?:$/i.test(global.location.protocol));
+    const docParams = {
+      data: buf,
+      cMapUrl: PDFJS_CMAP_CDN,
+      cMapPacked: true,
+      standardFontDataUrl: PDFJS_FONTS_CDN,
+      disableWorker: !useWorker
+    };
+
     let pdfDoc;
     try {
-      pdfDoc = await pdfjsLib.getDocument({ data: buf, disableWorker: !useWorker }).promise;
+      pdfDoc = await pdfjsLib.getDocument(docParams).promise;
     } catch (e) {
-      pdfDoc = await pdfjsLib.getDocument({ data: buf, disableWorker: true }).promise;
+      pdfDoc = await pdfjsLib.getDocument(Object.assign({}, docParams, { disableWorker: true })).promise;
     }
 
     const totalPages = pdfDoc.numPages || 1;
@@ -156,29 +167,38 @@
     const pageTexts = [];
 
     for (let p = 1; p <= textPagesLimit; p++) {
-      notify(`Đang đọc text trang ${p}/${textPagesLimit} của file PDF...`);
+      const pct = Math.round((p / textPagesLimit) * 70);
+      notify(`Đang đọc text trang ${p}/${textPagesLimit} của file PDF...`, pct);
       const page = await pdfDoc.getPage(p);
       const tc = await page.getTextContent();
       const txt = reconstructLinesFromTextContent(tc);
-      if (txt) pageTexts.push(txt);
+      if (txt) {
+        pageTexts.push(opts.includePageMarkers ? `--- Trang ${p}/${totalPages} ---\n${txt}` : txt);
+      }
     }
 
     const fullText = pageTexts.join("\n\n").trim();
-    const meaningfulChars = fullText.replace(/\s+/g, "").length;
+    const meaningfulChars = fullText.replace(/--- Trang \d+\/\d+ ---/g, "").replace(/\s+/g, "").length;
     const isScannedPdf = meaningfulChars < 30;
 
-    // Always render page 1 for visual preview; render up to maxRenderPages if scanned PDF
+    // Render page 1 for preview; render up to maxRenderPages if scanned PDF
     const renderLimit = isScannedPdf ? Math.min(totalPages, opts.maxRenderPages) : 1;
     const pageBlobs = [];
     for (let p = 1; p <= renderLimit; p++) {
-      notify(
-        isScannedPdf
-          ? `PDF dạng scan — đang kết xuất trang ${p}/${renderLimit} để quét...`
-          : "Đang tạo ảnh xem trước trang 1 PDF..."
-      );
-      const page = await pdfDoc.getPage(p);
-      const blob = await renderPageToBlob(page, isScannedPdf ? opts.renderScale : 1.1);
-      pageBlobs.push(blob);
+      try {
+        const pct = 70 + Math.round((p / renderLimit) * 25);
+        notify(
+          isScannedPdf
+            ? `PDF dạng scan — đang kết xuất trang ${p}/${renderLimit} để quét OCR...`
+            : "Đang tạo ảnh xem trước trang 1 PDF...",
+          pct
+        );
+        const page = await pdfDoc.getPage(p);
+        const blob = await renderPageToBlob(page, isScannedPdf ? opts.renderScale : 1.1);
+        pageBlobs.push(blob);
+      } catch (renderErr) {
+        console.warn("Không render được trang PDF:", p, renderErr);
+      }
     }
 
     const previewUrl = pageBlobs[0] ? URL.createObjectURL(pageBlobs[0]) : null;

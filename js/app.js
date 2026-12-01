@@ -66,23 +66,139 @@
     }
   }
 
-  // --- View Tabs ---
-  function setActiveView(viewName) {
-    const sections = {
-      form: document.getElementById("sectionForm"),
-      list: document.getElementById("sectionList")
-    };
+  // --- Modal Management (Add/Edit + PDF Reader) ---
+  let pdfReaderImageUrl = null;
+  let lastPdfReaderFile = null;
 
-    document.querySelectorAll(".view-tab").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.view === viewName);
+  function syncBodyModalLock() {
+    const recOpen = !document.getElementById("recordModalBackdrop").classList.contains("section-hidden");
+    const pdfOpen = !document.getElementById("pdfReaderModalBackdrop").classList.contains("section-hidden");
+    document.body.classList.toggle("modal-open", recOpen || pdfOpen);
+  }
+
+  function openRecordModal(titleText) {
+    const backdrop = document.getElementById("recordModalBackdrop");
+    const titleEl = document.getElementById("modalTitle");
+    const bodyEl = document.getElementById("recordModalBody");
+    if (titleEl && titleText) titleEl.textContent = titleText;
+    backdrop.classList.remove("section-hidden");
+    if (bodyEl) bodyEl.scrollTop = 0;
+    syncBodyModalLock();
+  }
+
+  function closeRecordModal() {
+    document.getElementById("recordModalBackdrop").classList.add("section-hidden");
+    syncBodyModalLock();
+  }
+
+  function openAddModal() {
+    initFormDefaults();
+    openRecordModal("Thêm hồ sơ công chứng mới");
+    setTimeout(() => {
+      const inp = document.getElementById("soCongChung");
+      if (inp) inp.focus();
+    }, 40);
+  }
+
+  function openPdfReaderModal() {
+    document.getElementById("pdfReaderModalBackdrop").classList.remove("section-hidden");
+    syncBodyModalLock();
+  }
+
+  function closePdfReaderModal() {
+    document.getElementById("pdfReaderModalBackdrop").classList.add("section-hidden");
+    syncBodyModalLock();
+  }
+
+  function setPdfReaderActionButtons(enabled) {
+    ["btnCopyPdfText", "btnPdfToUchiForm", "btnPdfToAssetAi"].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.disabled = !enabled;
     });
+  }
 
-    if (viewName === "all") {
-      Object.values(sections).forEach(el => el && el.classList.remove("section-hidden"));
-    } else {
-      Object.entries(sections).forEach(([key, el]) => {
-        if (el) el.classList.toggle("section-hidden", key !== viewName);
+  async function handlePdfReaderFile(file) {
+    if (!file) return;
+    if (!pdf || !pdf.isPdfFile(file)) {
+      showToast("Vui lòng chọn đúng định dạng file .pdf");
+      return;
+    }
+
+    lastPdfReaderFile = file;
+    const progressWrap = document.getElementById("pdfReaderProgressWrap");
+    const progressBar = document.getElementById("pdfReaderProgressBar");
+    const progressText = document.getElementById("pdfReaderProgressText");
+    const resultWrap = document.getElementById("pdfReaderResultWrap");
+    const thumbEl = document.getElementById("pdfReaderThumb");
+    const metaEl = document.getElementById("pdfReaderMeta");
+    const outputEl = document.getElementById("pdfReaderOutput");
+    const includeMarkers = document.getElementById("optPdfPageMarkers").checked;
+
+    progressWrap.classList.remove("section-hidden");
+    progressBar.style.width = "6%";
+    progressText.textContent = "Đang đọc file PDF...";
+    setPdfReaderActionButtons(false);
+
+    if (pdfReaderImageUrl) {
+      URL.revokeObjectURL(pdfReaderImageUrl);
+      pdfReaderImageUrl = null;
+    }
+
+    try {
+      const res = await pdf.extractPdfContent(file, {
+        maxTextPages: 50,
+        maxRenderPages: 8,
+        includePageMarkers: includeMarkers,
+        onProgress: (msg, pct) => {
+          progressText.textContent = msg;
+          if (typeof pct === "number") progressBar.style.width = Math.max(6, pct) + "%";
+        }
       });
+
+      resultWrap.classList.remove("section-hidden");
+      if (res.previewUrl) {
+        pdfReaderImageUrl = res.previewUrl;
+        thumbEl.src = res.previewUrl;
+      }
+
+      if (!res.isScannedPdf && res.text) {
+        progressBar.style.width = "100%";
+        progressText.textContent = `Hoàn tất! Đọc trực tiếp text từ ${res.numPages} trang PDF.`;
+        metaEl.textContent = `${file.name} • ${res.numPages} trang (PDF có text)`;
+        outputEl.value = res.text;
+        setPdfReaderActionButtons(true);
+        showToast(`Đã lấy text từ file PDF (${res.numPages} trang)!`);
+        return;
+      }
+
+      // Scanned PDF: run OCR across rendered pages
+      const ocrPages = [];
+      for (let i = 0; i < res.pageBlobs.length; i++) {
+        const pageNo = i + 1;
+        const total = res.pageBlobs.length;
+        const pageText = await scanner.runImageOcr(res.pageBlobs[i], m => {
+          if (m && typeof m.progress === "number") {
+            const pct = Math.round(((i + m.progress) / total) * 100);
+            progressBar.style.width = Math.max(8, pct) + "%";
+            progressText.textContent = `PDF dạng scan — đang quét OCR trang ${pageNo}/${total} (${Math.round(m.progress * 100)}%)...`;
+          }
+        });
+        if (pageText) {
+          ocrPages.push(includeMarkers ? `--- Trang ${pageNo}/${res.numPages} (OCR) ---\n${pageText}` : pageText);
+        }
+      }
+
+      const combined = ocrPages.join("\n\n").trim();
+      progressBar.style.width = "100%";
+      progressText.textContent = `Đã quét OCR xong ${res.pageBlobs.length}/${res.numPages} trang PDF scan!`;
+      metaEl.textContent = `${file.name} • ${res.numPages} trang (PDF scan OCR)`;
+      outputEl.value = combined;
+      setPdfReaderActionButtons(Boolean(combined));
+      showToast(combined ? "Đã quét text từ PDF scan!" : "Không trích xuất được chữ từ file PDF này.");
+    } catch (err) {
+      progressBar.style.width = "0%";
+      progressText.textContent = "Lỗi đọc PDF: " + err.message;
+      showToast("Lỗi đọc PDF: " + err.message);
     }
   }
 
@@ -567,8 +683,8 @@
     updatePreviews();
   }
 
-  function handleSaveRecord(e) {
-    e.preventDefault();
+  function handleSaveRecord(e, keepOpen) {
+    if (e) e.preventDefault();
     const rawPersons = getCurrentPersonsData();
 
     const thuLaoNum = parseMoneyNumber(document.getElementById("thuLao").value);
@@ -616,16 +732,23 @@
     saveStorage();
     renderTable();
     initFormDefaults();
+    if (keepOpen) {
+      document.getElementById("modalTitle").textContent = "Thêm hồ sơ công chứng mới";
+      const bodyEl = document.getElementById("recordModalBody");
+      if (bodyEl) bodyEl.scrollTop = 0;
+    } else {
+      closeRecordModal();
+    }
   }
 
   function editRecord(idx) {
     const r = records[idx];
     if (!r) return;
+    initFormDefaults();
     editingIndex = idx;
     document.getElementById("submitBtn").textContent = "Cập nhật hồ sơ";
     populateFormFromRecord(r, "Chế độ: Đang sửa hồ sơ #" + r.soCongChung);
-    setActiveView("all");
-    document.getElementById("sectionForm").scrollIntoView({ behavior: "smooth" });
+    openRecordModal("Sửa hồ sơ công chứng #" + (r.soCongChung || idx + 1));
   }
 
   function deleteRecord(idx) {
@@ -678,8 +801,6 @@
     const qRaw = (document.getElementById("recordsSearchInput").value || "").trim();
 
     document.getElementById("recordCount").textContent = totalCount;
-    const tabBadge = document.getElementById("tabListCount");
-    if (tabBadge) tabBadge.textContent = totalCount;
 
     const filterCountEl = document.getElementById("recordsFilterCount");
     if (filterCountEl) {
@@ -1355,9 +1476,92 @@
 
   // --- Wire Events ---
   function bindEvents() {
-    // View tabs
-    document.querySelectorAll(".view-tab").forEach(btn => {
-      btn.addEventListener("click", () => setActiveView(btn.dataset.view));
+    // Modal Open / Close (Add / Edit Record)
+    document.getElementById("btnOpenAddModal").addEventListener("click", openAddModal);
+    document.getElementById("btnAddFromTableHeader").addEventListener("click", openAddModal);
+    document.getElementById("btnCloseRecordModal").addEventListener("click", closeRecordModal);
+    document.getElementById("btnCancelRecordModal").addEventListener("click", closeRecordModal);
+
+    // Save & continue adding inside modal
+    document.getElementById("btnSaveAndContinue").addEventListener("click", () => {
+      const form = document.getElementById("notaryForm");
+      if (!form.reportValidity()) return;
+      handleSaveRecord(null, true);
+    });
+
+    // Close modal only when mousedown started on the backdrop itself
+    ["recordModalBackdrop", "pdfReaderModalBackdrop"].forEach(backdropId => {
+      const backdrop = document.getElementById(backdropId);
+      let downOnBackdrop = false;
+      backdrop.addEventListener("mousedown", e => {
+        downOnBackdrop = e.target === backdrop;
+      });
+      backdrop.addEventListener("click", e => {
+        if (downOnBackdrop && e.target === backdrop) {
+          if (backdropId === "recordModalBackdrop") closeRecordModal();
+          else closePdfReaderModal();
+        }
+        downOnBackdrop = false;
+      });
+    });
+
+    // PDF Reader Modal events
+    document.getElementById("btnOpenPdfReaderModal").addEventListener("click", openPdfReaderModal);
+    document.getElementById("btnClosePdfReaderModal").addEventListener("click", closePdfReaderModal);
+    document.getElementById("btnClosePdfReaderFooter").addEventListener("click", closePdfReaderModal);
+
+    const pdfDropZone = document.getElementById("pdfReaderDropZone");
+    const filePdfReader = document.getElementById("filePdfReader");
+    pdfDropZone.addEventListener("click", () => filePdfReader.click());
+    pdfDropZone.addEventListener("dragover", e => {
+      e.preventDefault();
+      pdfDropZone.classList.add("dragover");
+    });
+    pdfDropZone.addEventListener("dragleave", () => pdfDropZone.classList.remove("dragover"));
+    pdfDropZone.addEventListener("drop", e => {
+      e.preventDefault();
+      pdfDropZone.classList.remove("dragover");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handlePdfReaderFile(file);
+    });
+    filePdfReader.addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (file) handlePdfReaderFile(file);
+      e.target.value = "";
+    });
+    document.getElementById("optPdfPageMarkers").addEventListener("change", () => {
+      if (lastPdfReaderFile) handlePdfReaderFile(lastPdfReaderFile);
+    });
+
+    document.getElementById("btnCopyPdfText").addEventListener("click", async () => {
+      const txt = document.getElementById("pdfReaderOutput").value;
+      if (!txt.trim()) return;
+      await navigator.clipboard.writeText(txt);
+      showToast("Đã copy toàn bộ text từ PDF!");
+    });
+
+    document.getElementById("btnPdfToUchiForm").addEventListener("click", () => {
+      const txt = document.getElementById("pdfReaderOutput").value;
+      if (!txt.trim()) return;
+      closePdfReaderModal();
+      openAddModal();
+      setScannerMode("paste");
+      document.getElementById("scanPasteArea").value = txt;
+      runUchiParseAndFill(txt, "File PDF");
+    });
+
+    document.getElementById("btnPdfToAssetAi").addEventListener("click", () => {
+      const txt = document.getElementById("pdfReaderOutput").value;
+      if (!txt.trim() && !lastPdfReaderFile) return;
+      closePdfReaderModal();
+      openAddModal();
+      document.getElementById("assetAiPanel").classList.remove("section-hidden");
+      if (txt.trim()) document.getElementById("assetAiTextInput").value = txt;
+      if (lastPdfReaderFile) {
+        handleAssetAiImageFile(lastPdfReaderFile);
+      } else {
+        runAssetAiAnalysis();
+      }
     });
 
     // Toolbar
@@ -1380,8 +1584,11 @@
     // Form controls
     document.getElementById("btnAddPerson").addEventListener("click", () => addPerson({ type: "individual" }));
     document.getElementById("btnAddAsset").addEventListener("click", () => addAsset());
-    document.getElementById("notaryForm").addEventListener("submit", handleSaveRecord);
-    document.getElementById("btnResetForm").addEventListener("click", initFormDefaults);
+    document.getElementById("notaryForm").addEventListener("submit", e => handleSaveRecord(e, false));
+    document.getElementById("btnResetForm").addEventListener("click", () => {
+      initFormDefaults();
+      document.getElementById("modalTitle").textContent = "Thêm hồ sơ công chứng mới";
+    });
     document.querySelectorAll(".bank-watch").forEach(inp => {
       inp.addEventListener("input", updatePreviews);
     });
@@ -1398,8 +1605,17 @@
       btn.addEventListener("click", () => setScannerMode(btn.dataset.scanMode));
     });
 
-    // Scanner Paste mode (supports rich HTML from UCHI + plain text + pasted screenshot images!)
+    // Scanner Paste mode (supports rich HTML from UCHI + plain text + pasted screenshot images + dropped PDFs!)
     const scanPasteArea = document.getElementById("scanPasteArea");
+    scanPasteArea.addEventListener("dragover", e => e.preventDefault());
+    scanPasteArea.addEventListener("drop", e => {
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file && (pdf.isPdfFile(file) || (file.type && file.type.startsWith("image/")))) {
+        e.preventDefault();
+        setScannerMode("image");
+        processUploadedImage(file);
+      }
+    });
     scanPasteArea.addEventListener("paste", e => {
       const cd = e.clipboardData;
       if (!cd) return;
@@ -1582,7 +1798,17 @@
     });
 
     document.getElementById("btnParseOcrText").addEventListener("click", () => {
-      runUchiParseAndFill(document.getElementById("ocrResultText").value, "Văn bản OCR đã chỉnh");
+      runUchiParseAndFill(document.getElementById("ocrResultText").value, "Văn bản PDF / OCR đã chỉnh");
+    });
+
+    document.getElementById("btnCopyOcrText").addEventListener("click", async () => {
+      const txt = document.getElementById("ocrResultText").value;
+      if (!txt.trim()) {
+        showToast("Chưa có text để copy.");
+        return;
+      }
+      await navigator.clipboard.writeText(txt);
+      showToast("Đã copy text vừa quét!");
     });
 
     // Global paste listener for images when user presses Ctrl+V in image mode
@@ -1697,7 +1923,22 @@
     });
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") closeRowContextMenu();
+      if (e.key === "Escape") {
+        const ctxMenu = document.getElementById("rowContextMenu");
+        if (ctxMenu && !ctxMenu.classList.contains("section-hidden")) {
+          closeRowContextMenu();
+          return;
+        }
+        const pdfModal = document.getElementById("pdfReaderModalBackdrop");
+        if (pdfModal && !pdfModal.classList.contains("section-hidden")) {
+          closePdfReaderModal();
+          return;
+        }
+        const recModal = document.getElementById("recordModalBackdrop");
+        if (recModal && !recModal.classList.contains("section-hidden")) {
+          closeRecordModal();
+        }
+      }
       if (e.altKey && (e.key === "h" || e.key === "H")) {
         e.preventDefault();
         toggleGlobalPrivacy();
