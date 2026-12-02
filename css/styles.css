@@ -932,6 +932,21 @@ mark.hl {
   }
 }
 
+.auto-uchi-box {
+  background: #f0f9f4;
+  border: 1px dashed #68b882;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.auto-uchi-box code {
+  background: #e6f4ea;
+  color: #116329;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
 .toast {
   position: fixed;
   bottom: 20px;

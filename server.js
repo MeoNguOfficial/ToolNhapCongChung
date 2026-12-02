@@ -52,14 +52,29 @@ function getEnvConfig() {
   };
 }
 
-function sendJson(res, statusCode, payload) {
+let latestUchiPayload = null;
+
+function sendJson(res, statusCode, payload, extraHeaders) {
   const body = JSON.stringify(payload);
-  res.writeHead(statusCode, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store"
-  });
+  res.writeHead(
+    statusCode,
+    Object.assign(
+      {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store"
+      },
+      extraHeaders || {}
+    )
+  );
   res.end(body);
 }
+
+const UCHI_CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Private-Network": "true"
+};
 
 function readJsonBody(req) {
   return new Promise((resolve, reject) => {
@@ -223,7 +238,38 @@ function serveStaticFile(reqPath, res) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const urlPath = (req.url || "/").split("?")[0];
+  const parsedUrl = new URL(req.url || "/", "http://127.0.0.1");
+  const urlPath = parsedUrl.pathname;
+
+  if (req.method === "OPTIONS" && (urlPath === "/api/uchi-push" || urlPath === "/api/uchi-latest")) {
+    res.writeHead(204, UCHI_CORS_HEADERS);
+    res.end();
+    return;
+  }
+
+  if (req.method === "POST" && urlPath === "/api/uchi-push") {
+    try {
+      const body = await readJsonBody(req);
+      const data = body && body.data ? body.data : body;
+      latestUchiPayload = {
+        id: Date.now(),
+        receivedAt: Date.now(),
+        sourceUrl: String((body && body.sourceUrl) || ""),
+        data
+      };
+      sendJson(res, 200, { ok: true, id: latestUchiPayload.id, receivedAt: latestUchiPayload.receivedAt }, UCHI_CORS_HEADERS);
+    } catch (err) {
+      sendJson(res, 400, { error: err.message }, UCHI_CORS_HEADERS);
+    }
+    return;
+  }
+
+  if (req.method === "GET" && urlPath === "/api/uchi-latest") {
+    const after = parseInt(parsedUrl.searchParams.get("after") || "0", 10) || 0;
+    const hit = latestUchiPayload && latestUchiPayload.receivedAt > after ? latestUchiPayload : null;
+    sendJson(res, 200, { payload: hit }, UCHI_CORS_HEADERS);
+    return;
+  }
 
   if (req.method === "GET" && urlPath === "/api/ai-status") {
     const env = getEnvConfig();

@@ -2,7 +2,7 @@
   const NotaryApp = global.NotaryApp || (global.NotaryApp = {});
   const { toUpperVi, cleanText, removeVietnameseTones, parseMoneyNumber } = NotaryApp.utils;
 
-  const KNOWN_SPECIALISTS = ["Na", "My", "Hà", "Tùng"];
+  const KNOWN_SPECIALISTS = ["Trinh", "Trung", "Nguyên", "Vy", "Na", "Hà", "Tín", "My", "Tùng", "Trâm"];
 
   const BANK_KEYWORDS = [
     "ngan hang", "agribank", "sacombank", "vietcombank", "bidv", "vietinbank",
@@ -85,7 +85,12 @@
     "Thông tin tài sản",
     "Loại tài sản",
     "Thông tin chi tiết",
-    "Thông tin tài sản",
+    "Số giấy chứng nhận",
+    "Biển kiểm soát",
+    "Số giấy đăng ký",
+    "Số khung",
+    "Số máy",
+    "Thông tin chủ sở hữu",
     "Thông tin khác",
     "Ngân hàng",
     "Tình trạng hợp đồng",
@@ -120,11 +125,20 @@
     "hợp đồng cần bổ sung hồ sơ", "hợp đồng lỗi"
   ]);
 
+  function unwrapChromeViewSource(html) {
+    if (!html || !html.includes('class="line-content"')) return html;
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const cells = doc.querySelectorAll("td.line-content");
+    if (!cells.length) return html;
+    return Array.from(cells).map(td => td.textContent || "").join("\n");
+  }
+
   function htmlToStructuredText(html) {
     if (!html || typeof DOMParser === "undefined") return "";
-    const doc = new DOMParser().parseFromString(html, "text/html");
+    const unwrapped = unwrapChromeViewSource(html);
+    const doc = new DOMParser().parseFromString(unwrapped, "text/html");
 
-    doc.querySelectorAll("script, style, noscript, svg, nav, aside, .sidebar, .main-sidebar, .navbar").forEach(el => el.remove());
+    doc.querySelectorAll("script, style, noscript, svg, nav, aside, .sidebar, .main-sidebar, .navbar, .select2-container, .ng-hide").forEach(el => el.remove());
 
     doc.querySelectorAll("input").forEach(inp => {
       const type = (inp.getAttribute("type") || "text").toLowerCase();
@@ -143,7 +157,8 @@
 
     doc.querySelectorAll("select").forEach(sel => {
       const opt = sel.querySelector("option[selected]") || sel.options[sel.selectedIndex];
-      const text = opt ? (opt.textContent || opt.value || "") : "";
+      let text = opt ? (opt.getAttribute("label") || opt.textContent || opt.value || "") : "";
+      if (/^(?:string|number):/.test(text)) text = "";
       sel.replaceWith(doc.createTextNode(" " + text + " "));
     });
 
@@ -238,22 +253,85 @@
   function shortenSpecialist(rawName) {
     const s = cleanText(rawName);
     if (!s) return "";
+    const parts = s.split(/\s+/).filter(Boolean);
+    const lastWord = parts.length ? parts[parts.length - 1] : s;
+    const normLast = removeVietnameseTones(lastWord);
+
+    // Match given name (last word in Vietnamese full names) first so surname "Nguyễn" does not collide with "Nguyên"
+    for (const sp of KNOWN_SPECIALISTS) {
+      if (removeVietnameseTones(sp) === normLast) return sp;
+    }
+
     const normFull = removeVietnameseTones(s);
     for (const sp of KNOWN_SPECIALISTS) {
       const normSp = removeVietnameseTones(sp);
       const regex = new RegExp(`(?:^|\\s)${normSp}(?:$|\\s)`, "i");
       if (regex.test(normFull)) return sp;
     }
-    const parts = s.split(/\s+/).filter(Boolean);
-    return parts.length > 1 ? parts[parts.length - 1] : s;
+    return parts.length > 1 ? lastWord : s;
   }
 
-  function shortenAssetGcn(rawAsset) {
-    const s = cleanText(rawAsset);
+  function extractPhoiFromText(rawText) {
+    const s = cleanText(rawText);
     if (!s) return "";
-    const m = s.match(/GCN\s*(?:QSDĐ|QSDD|QSHNƠ)?\s*:?\s*[A-Z]{1,3}\s*\d+/i);
-    if (m) return m[0].replace(/\s+/g, " ").trim();
-    return s;
+    const explicit = s.match(/(?:số\s*phôi|số\s*hiệu|số\s*seri|GCN\s*(?:QSDĐ|QSDD|QSHNƠ)?\s*:?\s*|số\s*phát\s*hành\s*:?\s*)([A-Z]{1,3}\s*\d{5,9})/i);
+    if (explicit) return explicit[1].replace(/\s+/g, " ").trim().toUpperCase();
+    const standalone = s.match(/\b([A-Z]{2}\s*\d{6,9})\b/);
+    return standalone ? standalone[1].replace(/\s+/g, " ").trim().toUpperCase() : "";
+  }
+
+  function extractVehicleFieldsFromText(rawText) {
+    const s = cleanText(rawText);
+    if (!s) return { bks: "", sdk: "" };
+    const bksMatch = s.match(/(?:biển(?:\s*số)?(?:\s*kiểm\s*soát)?|BKS|BS)\s*:?\s*([0-9]{2}[A-Z]{1,2}\d?\s*[-–.]?\s*[0-9]{3,5}(?:\.[0-9]{2})?)/i)
+      || s.match(/\b([0-9]{2}[A-Z]{1,2}\d?[-–][0-9]{3,5}(?:\.[0-9]{2})?)\b/i);
+    const sdkMatch = s.match(/(?:số(?:\s*giấy)?\s*đăng\s*ký(?:\s*xe)?|ĐK\s*số|SĐK)\s*:?\s*([A-Z0-9./-]{4,25})/i);
+    return {
+      bks: bksMatch ? bksMatch[1].replace(/\s+/g, "").toUpperCase() : "",
+      sdk: sdkMatch ? sdkMatch[1].replace(/[,.;]+$/, "").trim().toUpperCase() : ""
+    };
+  }
+
+  function formatCompactAsset(asset) {
+    const a = typeof asset === "string" ? { text: asset } : (asset || {});
+    const raw = cleanText(a.text || "");
+    const typeCode = String(a.type || "").trim();
+    const typeNorm = removeVietnameseTones(a.assetType || "");
+    const textNorm = removeVietnameseTones(raw);
+
+    const isVehicle =
+      typeCode === "02" ||
+      /oto|o to|xe may|mo to|phuong tien/.test(typeNorm) ||
+      /\b(?:bks|bien kiem soat|bien so|xe o to|o to|xe mo to|xe may|so dang ky)\b/.test(textNorm);
+
+    const isLand =
+      typeCode === "01" ||
+      /nha dat|chung cu|dat|qsdd/.test(typeNorm) ||
+      /\b(?:gcn|qsdd|quyen su dung dat|so phoi|thua dat|to ban do)\b/.test(textNorm);
+
+    if (isVehicle) {
+      const parsedVeh = extractVehicleFieldsFromText(raw);
+      const bks = cleanText(a.vehicleLicense || parsedVeh.bks).toUpperCase();
+      const sdk = cleanText(a.vehicleRegist || parsedVeh.sdk).toUpperCase();
+
+      let prefix = "Xe";
+      if (/\b(?:xe o to|o to|xe tai|ban tai|xe hoi)\b/.test(textNorm)) prefix = "Xe ô tô";
+      else if (/\b(?:xe mo to|mo to|xe may|xe gan may)\b/.test(textNorm)) prefix = "Xe mô tô";
+
+      const parts = [];
+      if (bks) parts.push(`BKS: ${bks}`);
+      if (sdk) parts.push(`Số ĐK: ${sdk}`);
+      if (parts.length) return `${prefix} ${parts.join(", ")}`;
+    }
+
+    if (isLand) {
+      const phoi = cleanText(a.landCertificate || extractPhoiFromText(raw)).toUpperCase();
+      if (phoi) {
+        return /^GCN\b/i.test(phoi) ? phoi : `GCN QSDĐ: ${phoi}`;
+      }
+    }
+
+    return raw;
   }
 
   function splitTwoColumnLines(rawText) {
@@ -371,7 +449,7 @@
       shortenContractNumber: true,
       extractBankFromParty: true,
       shortenSpecialistName: true,
-      shortenAssetGcn: false
+      compactAsset: true
     }, options || {});
 
     const lines = splitTwoColumnLines(rawText);
@@ -416,7 +494,7 @@
 
     function pushCurrentAsset() {
       if (!currentAsset) return;
-      if (currentAsset.text) {
+      if (currentAsset.text || currentAsset.landCertificate || currentAsset.vehicleLicense || currentAsset.vehicleRegist) {
         parsed.assets.push(currentAsset);
       }
       currentAsset = null;
@@ -467,6 +545,13 @@
         otherSub = "";
         continue;
       }
+      if (/^thu phi(?:\s*\(vn[dđ]\))?$/i.test(norm)) {
+        pushCurrentParty();
+        pushCurrentAsset();
+        section = "other";
+        otherSub = "fees";
+        continue;
+      }
 
       // Subsections inside "Thông tin khác"
       if (section === "other") {
@@ -497,7 +582,7 @@
       // Asset items
       if (section === "assets" && /^tai san\s*\d+/i.test(norm)) {
         pushCurrentAsset();
-        currentAsset = { assetType: "", text: "" };
+        currentAsset = { assetType: "", text: "", landCertificate: "", vehicleLicense: "", vehicleRegist: "" };
         continue;
       }
 
@@ -645,7 +730,7 @@
 
       // ASSETS SECTION FIELDS
       if (section === "assets") {
-        if (!currentAsset) currentAsset = { assetType: "", text: "" };
+        if (!currentAsset) currentAsset = { assetType: "", text: "", landCertificate: "", vehicleLicense: "", vehicleRegist: "" };
         let m = matchLabelAndInlineValue(line, ["Loại tài sản"]);
         if (m.matched) {
           const res = consumeValue(lines, i, m.inlineValue, false);
@@ -653,11 +738,31 @@
           i = res.nextIndex;
           continue;
         }
+        m = matchLabelAndInlineValue(line, ["Số giấy chứng nhận"]);
+        if (m.matched) {
+          const res = consumeValue(lines, i, m.inlineValue, false);
+          currentAsset.landCertificate = res.value;
+          i = res.nextIndex;
+          continue;
+        }
+        m = matchLabelAndInlineValue(line, ["Biển kiểm soát"]);
+        if (m.matched) {
+          const res = consumeValue(lines, i, m.inlineValue, false);
+          currentAsset.vehicleLicense = res.value;
+          i = res.nextIndex;
+          continue;
+        }
+        m = matchLabelAndInlineValue(line, ["Số giấy đăng ký"]);
+        if (m.matched) {
+          const res = consumeValue(lines, i, m.inlineValue, false);
+          currentAsset.vehicleRegist = res.value;
+          i = res.nextIndex;
+          continue;
+        }
         m = matchLabelAndInlineValue(line, ["Thông tin tài sản"]);
         if (m.matched) {
           const res = consumeValue(lines, i, m.inlineValue, true);
-          const cleaned = res.value.replace(/\s*\n\s*/g, " ").trim();
-          currentAsset.text = opts.shortenAssetGcn ? shortenAssetGcn(cleaned) : cleaned;
+          currentAsset.text = res.value.replace(/\s*\n\s*/g, " ").trim();
           i = res.nextIndex;
           continue;
         }
@@ -719,12 +824,15 @@
 
     pushCurrentParty();
     pushCurrentAsset();
+    return finalizeParsedUchi(parsed, opts);
+  }
 
+  function finalizeParsedUchi(parsed, opts) {
     // Post-process parties vs bank
     const finalPersons = [];
     let extractedBank = null;
 
-    parsed.parties.forEach(p => {
+    (parsed.parties || []).forEach(p => {
       const shouldMoveToBank =
         opts.extractBankFromParty &&
         p.type === "company" &&
@@ -757,6 +865,14 @@
       };
     }
 
+    // Format assets (compact: Xe -> BKS + Số ĐK; Nhà đất -> Số phôi)
+    const finalAssets = (parsed.assets || [])
+      .map(a => {
+        const text = opts.compactAsset !== false ? formatCompactAsset(a) : cleanText(a.text || "");
+        return text ? { text } : null;
+      })
+      .filter(Boolean);
+
     // Calculate combined Thu lao (thuLaoCongChung + dichVuNgoai + dichVuXacMinh)
     const tl1 = parseMoneyNumber(parsed.thuLaoCongChung) || 0;
     const tl2 = parseMoneyNumber(parsed.dichVuNgoai) || 0;
@@ -772,12 +888,85 @@
       congChungVien: parsed.congChungVien,
       tenChuyenVien: parsed.tenChuyenVien,
       persons: finalPersons,
-      assets: parsed.assets.map(a => ({ text: a.text })),
+      assets: finalAssets,
       bank: extractedBank || { bankName: "", bankBranch: "", bankRep: "" },
       thuLao: totalThuLao > 0 ? totalThuLao.toLocaleString("vi-VN") : "",
       phiCongChung: phiNum !== null && phiNum > 0 ? phiNum.toLocaleString("vi-VN") : "",
-      ghiChu: parsed.ghiChu
+      ghiChu: parsed.ghiChu || ""
     };
+  }
+
+  function parseUchiStructuredJson(payload, options) {
+    const opts = Object.assign({
+      shortenContractNumber: true,
+      extractBankFromParty: true,
+      shortenSpecialistName: true,
+      compactAsset: true
+    }, options || {});
+
+    const raw = payload || {};
+    const parties = [];
+    (raw.privys || []).forEach(group => {
+      const persons = Array.isArray(group.persons) ? group.persons : [group];
+      persons.forEach(p => {
+        const orgName = p.org_name || p.orgName || "";
+        const orgCode = p.org_code || p.orgCode || "";
+        const orgAddr = p.org_address || p.orgAddress || "";
+        const isCompany = Boolean(orgName || orgCode || orgAddr || p.template === 2 || p.template === "2");
+        if (isCompany) {
+          parties.push({
+            type: "company",
+            name: toUpperVi(orgName || p.name || ""),
+            code: cleanText(orgCode || p.passport || ""),
+            companyAddress: cleanText(orgAddr || p.address || ""),
+            address: cleanText(orgAddr || p.address || ""),
+            repName: toUpperVi(p.name || "")
+          });
+        } else {
+          parties.push({
+            type: "individual",
+            name: toUpperVi(p.name || ""),
+            code: cleanText(p.passport || ""),
+            address: cleanText(p.address || "")
+          });
+        }
+      });
+    });
+
+    const assets = (raw.properties || []).map(prop => ({
+      type: String(prop.type || ""),
+      assetType: cleanText(prop.assetType || prop.typeText || ""),
+      text: cleanText(prop.property_info || prop.propertyInfo || ""),
+      landCertificate: cleanText(prop.land_certificate || prop.landCertificate || (prop.land && prop.land.land_certificate) || ""),
+      vehicleLicense: cleanText(prop.car_license_number || prop.carLicenseNumber || (prop.vehicle && prop.vehicle.car_license_number) || ""),
+      vehicleRegist: cleanText(prop.car_regist_number || prop.carRegistNumber || (prop.vehicle && prop.vehicle.car_regist_number) || "")
+    }));
+
+    const contractNoRaw = cleanText(raw.contract_number || raw.contractNumber || "");
+    const drafterRaw = cleanText(raw.drafter_name || raw.drafterName || "");
+
+    const parsed = {
+      soHopDongRaw: contractNoRaw,
+      soCongChung: opts.shortenContractNumber ? shortenContractNumber(contractNoRaw) : contractNoRaw,
+      ngayThuLy: cleanText(raw.received_date || raw.receivedDate || ""),
+      ngayCongChung: cleanText(raw.notary_date || raw.notaryDate || ""),
+      tenHopDong: cleanText(raw.template_name || raw.kind_name || raw.contractName || ""),
+      tomTatNoiDung: cleanText(raw.summary || ""),
+      congChungVien: toUpperVi(raw.notary_name || raw.notaryName || ""),
+      chuyenVienRaw: drafterRaw,
+      tenChuyenVien: opts.shortenSpecialistName ? shortenSpecialist(drafterRaw) : drafterRaw,
+      parties,
+      assets,
+      otherBankName: cleanText(raw.bank_name || raw.bankName || ""),
+      otherCreditOfficer: cleanText(raw.crediter_name || raw.crediterName || ""),
+      phiCongChung: (raw.cost_tt91 !== undefined ? raw.cost_tt91 : raw.costTt91) !== undefined ? String(raw.cost_tt91 !== undefined ? raw.cost_tt91 : raw.costTt91) : "",
+      thuLaoCongChung: (raw.cost_draft !== undefined ? raw.cost_draft : raw.costDraft) !== undefined ? String(raw.cost_draft !== undefined ? raw.cost_draft : raw.costDraft) : "",
+      dichVuNgoai: (raw.cost_notary_outsite !== undefined ? raw.cost_notary_outsite : raw.costNotaryOutsite) !== undefined ? String(raw.cost_notary_outsite !== undefined ? raw.cost_notary_outsite : raw.costNotaryOutsite) : "",
+      dichVuXacMinh: (raw.cost_other_determine !== undefined ? raw.cost_other_determine : raw.costOtherDetermine) !== undefined ? String(raw.cost_other_determine !== undefined ? raw.cost_other_determine : raw.costOtherDetermine) : "",
+      ghiChu: cleanText(raw.note || "")
+    };
+
+    return finalizeParsedUchi(parsed, opts);
   }
 
   function parseCccdQr(rawText) {
@@ -909,6 +1098,8 @@
   NotaryApp.scanner = {
     htmlToStructuredText,
     parseUchiText,
+    parseUchiStructuredJson,
+    formatCompactAsset,
     parseCccdQr,
     detectQrFromImage,
     runImageOcr,

@@ -41,6 +41,7 @@
           <div class="section-title-left">
             <span>Danh sách đã nhập (<span id="recordCount">0</span> hồ sơ)</span>
             <span class="badge">Chuột phải vào dòng để thao tác</span>
+            <span class="badge badge-info" id="uchiAutoStatusBadge">UCHI Auto-Read: Chưa bật server</span>
           </div>
           <div class="inline-actions">
             <button type="button" class="btn btn-primary btn-small" id="btnAddFromTableHeader">+ Thêm mới</button>
@@ -125,13 +126,14 @@
           <div class="scanner-body" id="scannerBody">
             <div class="scanner-tabs">
               <button type="button" class="scanner-tab active" data-scan-mode="paste">1. Dán từ trang UCHI (Ctrl+A → Ctrl+C)</button>
-              <button type="button" class="scanner-tab" data-scan-mode="image">2. Đọc File PDF hoặc Ảnh (OCR / QR)</button>
+              <button type="button" class="scanner-tab" data-scan-mode="image">2. Đọc File PDF / HTML / Ảnh (OCR)</button>
               <button type="button" class="scanner-tab" data-scan-mode="qr">3. Quét mã QR trên CCCD</button>
+              <button type="button" class="scanner-tab" data-scan-mode="auto">4. ⚡ Auto đọc trang UCHI</button>
             </div>
 
             <!-- Mode 1: Paste text / HTML from UCHI -->
             <div id="scanPanelPaste">
-              <textarea id="scanPasteArea" rows="4" placeholder="Mở trang 'Chi tiết hợp đồng công chứng' trên UCHI → nhấn Ctrl+A rồi Ctrl+C → dán (Ctrl+V) vào đây để tự động tách &amp; điền toàn bộ form (hoặc kéo thả file PDF / dán ảnh chụp màn hình trực tiếp)..."></textarea>
+              <textarea id="scanPasteArea" rows="4" placeholder="Mở trang 'Chi tiết hợp đồng công chứng' trên UCHI → nhấn Ctrl+A rồi Ctrl+C → dán (Ctrl+V) vào đây để tự động tách &amp; điền toàn bộ form (hoặc kéo thả file PDF / HTML UCHI / dán ảnh chụp màn hình trực tiếp)..."></textarea>
               <div class="actions" style="margin-top:8px;">
                 <button type="button" class="btn btn-primary btn-small" id="btnParseUchiText">Phân tích &amp; Điền vào Form</button>
                 <button type="button" class="btn btn-secondary btn-small" id="btnFillSampleUchi">Thử dữ liệu mẫu UCHI (như ảnh)</button>
@@ -139,12 +141,12 @@
               </div>
             </div>
 
-            <!-- Mode 2: Image OCR & PDF -->
+            <!-- Mode 2: Image OCR & PDF & Saved UCHI HTML -->
             <div id="scanPanelImage" class="section-hidden">
               <div class="drop-zone" id="ocrDropZone">
-                <strong>Kéo thả file PDF hoặc ảnh (UCHI / CCCD) vào đây</strong>, bấm để chọn file, hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh từ clipboard.
-                <div class="hint" style="margin-top:4px;">Hỗ trợ đọc text trực tiếp từ file PDF (kể cả PDF scan dùng OCR tiếng Việt) &amp; đọc mã QR CCCD từ ảnh.</div>
-                <input type="file" id="fileOcrImage" accept="image/*,.pdf,application/pdf" style="display:none" />
+                <strong>Kéo thả file PDF, file HTML lưu từ UCHI, hoặc ảnh vào đây</strong>, bấm để chọn file, hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh từ clipboard.
+                <div class="hint" style="margin-top:4px;">Hỗ trợ đọc text trực tiếp từ PDF (kể cả PDF scan OCR), file <code>.html</code> / <code>view-source_*.html</code> của UCHI, và QR CCCD.</div>
+                <input type="file" id="fileOcrImage" accept="image/*,.pdf,application/pdf,.html,.htm,text/html" style="display:none" />
               </div>
 
               <div class="progress-wrap section-hidden" id="ocrProgressWrap">
@@ -155,7 +157,7 @@
               <div class="ocr-preview-wrap section-hidden" id="ocrPreviewWrap">
                 <img id="ocrThumb" class="ocr-thumb" alt="Ảnh / PDF đang quét" />
                 <div class="field">
-                  <label for="ocrResultText">Nội dung quét được từ PDF / ảnh (có thể sửa nhanh hoặc copy):</label>
+                  <label for="ocrResultText">Nội dung quét được từ PDF / HTML / ảnh (có thể sửa nhanh hoặc copy):</label>
                   <textarea id="ocrResultText" rows="6"></textarea>
                   <div class="inline-actions">
                     <button type="button" class="btn btn-primary btn-small" id="btnParseOcrText">Phân tích lại &amp; Điền vào Form</button>
@@ -176,6 +178,24 @@
               <div class="hint" style="margin-top:6px;">Mỗi lần quét QR CCCD sẽ tự động điền vào dòng Người trống đầu tiên hoặc thêm mới một Đương sự vào Cột 3.</div>
             </div>
 
+            <!-- Mode 4: Auto Read Live UCHI Page -->
+            <div id="scanPanelAuto" class="section-hidden">
+              <div class="auto-uchi-box">
+                <label class="checkbox-inline" style="margin-bottom:8px;">
+                  <input type="checkbox" id="optAutoListenUchi" checked />
+                  <strong>Tự động nhận &amp; điền form khi mở / chuyển trang Chi tiết hợp đồng UCHI</strong>
+                </label>
+                <div class="hint" id="autoUchiGuideText">
+                  1) <strong>Tự động khi sang trang (khuyên dùng):</strong> Mở Chrome/Edge → <code>chrome://extensions</code> → bật <em>Developer mode</em> → <em>Load unpacked</em> → chọn thư mục <code>extension</code> trong project và chạy <code>node server.js</code>.<br />
+                  2) <strong>Hoặc dùng Bookmarklet 1-click:</strong> Kéo nút dưới lên thanh Bookmark trình duyệt, khi mở trang UCHI bấm 1 cái là đọc thẳng dữ liệu sống:
+                </div>
+                <div class="actions" style="margin-top:8px;">
+                  <a href="#" id="uchiBookmarkletLink" class="btn btn-info btn-small" style="text-decoration:none;">⚡ Đọc UCHI → Sổ CC (Kéo lên Bookmark)</a>
+                  <button type="button" class="btn btn-secondary btn-small" id="btnCopyUchiScript">📋 Copy lệnh đọc trang (F12 Console)</button>
+                </div>
+              </div>
+            </div>
+
             <!-- Smart Extraction Options -->
             <div class="scanner-options">
               <label class="checkbox-inline">
@@ -188,11 +208,15 @@
               </label>
               <label class="checkbox-inline">
                 <input type="checkbox" id="optShortenSpecialist" checked />
-                Rút gọn tên chuyên viên (Nguyễn Thị Ánh My → My)
+                Rút gọn tên chuyên viên (Nguyễn Vi Uyên My → My)
               </label>
               <label class="checkbox-inline">
-                <input type="checkbox" id="optSkipUchiAsset" checked />
-                Không lấy Tài sản từ UCHI (quét &amp; AI phân tích riêng ở mục Tài sản)
+                <input type="checkbox" id="optCompactUchiAsset" checked />
+                Gọn tài sản (Xe: BKS + Số ĐK | Nhà đất: Số phôi)
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="optSkipUchiAsset" />
+                Bỏ qua Tài sản từ UCHI
               </label>
             </div>
 
@@ -230,6 +254,12 @@
               <input type="text" id="congChungVien" list="listCCV" required placeholder="VD: THÁI CÔNG BÌNH" />
               <datalist id="listCCV">
                 <option value="THÁI CÔNG BÌNH"></option>
+                <option value="TRẦN THỊ HÀ"></option>
+                <option value="NGUYỄN THỊ MINH HƯƠNG"></option>
+                <option value="ĐẶNG VĂN QUÍ"></option>
+                <option value="NGUYỄN THỊ LINH CHÂU"></option>
+                <option value="PHẠM MINH HẢI"></option>
+                <option value="VÕ YẾN"></option>
               </datalist>
             </div>
           </div>
@@ -312,9 +342,9 @@
                   <label for="assetAiTextInput">Hoặc dán/nhập thông tin thô về tài sản để AI phân tích:</label>
                   <textarea id="assetAiTextInput" rows="4" placeholder="VD: Chụp/dán Sổ đỏ, Cà vẹt xe, hoặc mô tả thô (VD: GCN AA 89263305 thửa 196 tờ 198 dt 125,5m2 / Xe ô tô 77A-123.45 Toyota Vios SK ... SM ...)"></textarea>
                   <div class="inline-actions" style="margin-top:6px;">
-                    <select id="assetAiFormatMode" class="search-select" style="min-width:190px; padding:5px 8px; font-size:12.5px;">
-                      <option value="short">Xuất gọn (VD: GCN QSDĐ: AA 89263305)</option>
-                      <option value="detailed" selected>Xuất chi tiết chuẩn công chứng</option>
+                    <select id="assetAiFormatMode" class="search-select" style="min-width:210px; padding:5px 8px; font-size:12.5px;">
+                      <option value="short" selected>Xuất gọn (Xe: BKS + Số ĐK | Nhà đất: Số phôi)</option>
+                      <option value="detailed">Xuất chi tiết chuẩn công chứng</option>
                     </select>
                     <button type="button" class="btn btn-primary btn-small" id="btnRunAssetAi">🤖 Quét &amp; Phân tích Tài sản</button>
                     <button type="button" class="btn btn-secondary btn-small" id="btnClearAssetAi">Xóa</button>
@@ -390,10 +420,16 @@
                 <label for="tenChuyenVien">Tên chuyên viên</label>
                 <input type="text" id="tenChuyenVien" list="listChuyenVien" placeholder="VD: Na, My, Hà, Tùng..." />
                 <datalist id="listChuyenVien">
+                  <option value="Trinh"></option>
+                  <option value="Trung"></option>
+                  <option value="Nguyên"></option>
+                  <option value="Vy"></option>
                   <option value="Na"></option>
-                  <option value="My"></option>
                   <option value="Hà"></option>
+                  <option value="Tín"></option>
+                  <option value="My"></option>
                   <option value="Tùng"></option>
+                  <option value="Trâm"></option>
                 </datalist>
               </div>
             </div>

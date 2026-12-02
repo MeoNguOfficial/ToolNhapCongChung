@@ -149,7 +149,7 @@
     const fields = {};
 
     if (category === "nha_dat" || category === "chung_cu") {
-      const gcnMatch = raw.match(/(?:GCN\s*(?:QSDĐ|QSDD|QSHNƠ)?\s*:?\s*|số phát hành\s*:?\s*)([A-Z]{1,3}\s*\d{5,9})/i)
+      const gcnMatch = raw.match(/(?:số\s*phôi|số\s*hiệu|số\s*seri|GCN\s*(?:QSDĐ|QSDD|QSHNƠ)?\s*:?\s*|số\s*phát\s*hành\s*:?\s*)([A-Z]{1,3}\s*\d{5,9})/i)
         || raw.match(/\b([A-Z]{2}\s*\d{6,9})\b/);
       const soVaoSoMatch = raw.match(/(?:số cấp GCN|số vào sổ(?:\s*cấp\s*GCN)?|vào sổ)\s*:?\s*(?:GCN\s*)?([A-Z0-9./-]{3,20})/i);
       const ngayCapMatch = raw.match(/cấp ngày\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})/i);
@@ -200,18 +200,22 @@
       const brandMatch = raw.match(/(?:nhãn hiệu|hiệu)\s*:?\s*([A-Za-z0-9À-ỹ\s-]+?)(?=[,.;\n]|số loại|màu|số khung|số máy|BKS|biển|$)/i);
       const chassisMatch = raw.match(/(?:số khung|SK)\s*:?\s*([A-Z0-9]{6,20})/i);
       const engineMatch = raw.match(/(?:số máy|SM)\s*:?\s*([A-Z0-9-]{5,20})/i);
-      const regMatch = raw.match(/(?:giấy đăng ký(?:\s*xe)?(?:\s*số)?|đăng ký số)\s*:?\s*([A-Z0-9./-]{4,20})/i);
+      const regMatch = raw.match(/(?:số(?:\s*giấy)?\s*đăng\s*ký(?:\s*xe)?|đăng\s*ký\s*số|SĐK|ĐK\s*số)\s*:?\s*([A-Z0-9./-]{4,25})/i);
 
       if (plateMatch) fields["Biển kiểm soát"] = plateMatch[1].replace(/\s+/g, "").toUpperCase();
       if (brandMatch) fields["Nhãn hiệu"] = brandMatch[1].trim();
       if (chassisMatch) fields["Số khung"] = chassisMatch[1].trim().toUpperCase();
       if (engineMatch) fields["Số máy"] = engineMatch[1].trim().toUpperCase();
-      if (regMatch) fields["Số đăng ký"] = regMatch[1].trim();
+      if (regMatch) fields["Số đăng ký"] = regMatch[1].replace(/[,.;]+$/, "").trim().toUpperCase();
 
       const labelPrefix = category === "oto" ? "Xe ô tô" : "Xe mô tô";
       const plate = fields["Biển kiểm soát"];
-      const shortText = plate
-        ? `${labelPrefix} BKS: ${plate}`
+      const regNo = fields["Số đăng ký"];
+      const shortParts = [];
+      if (plate) shortParts.push(`BKS: ${plate}`);
+      if (regNo) shortParts.push(`Số ĐK: ${regNo}`);
+      const shortText = shortParts.length
+        ? `${labelPrefix} ${shortParts.join(", ")}`
         : cleanText(raw.replace(/\s*\n\s*/g, " "));
 
       const detailParts = [labelPrefix];
@@ -273,8 +277,10 @@
       "Yêu cầu bắt buộc:",
       "1. Tự nhận biết đúng loại tài sản: 'nha_dat' (Nhà đất / Quyền sử dụng đất), 'chung_cu' (Căn hộ chung cư), 'oto' (Xe ô tô), 'xe_may' (Xe mô tô/xe máy), hoặc 'tai_san_khac'.",
       "2. Nếu trong ảnh hoặc văn bản có NHIỀU tài sản (ví dụ nhiều thửa đất/GCN hoặc nhiều xe), tách thành nhiều phần tử trong mảng `assets`.",
-      "3. `shortText`: ghi cực kỳ ngắn gọn chuẩn sổ công chứng (ví dụ: `GCN QSDĐ: AA 89263305` hoặc `Xe ô tô BKS: 77A-123.45`).",
-      "4. `detailedText`: ghi đầy đủ thông tin cốt lõi theo chuẩn công chứng (ví dụ: `GCN QSDĐ: AA 89263305, số vào sổ: GCN CH8655, cấp ngày 29/05/2026, Thửa đất số 196, tờ bản đồ số 198, diện tích 125,5m² tại ...` hoặc `Xe ô tô TOYOTA VIOS, BKS: 77A-123.45, SK: ..., SM: ...`).",
+      "3. `shortText`: ghi cực kỳ ngắn gọn chuẩn sổ công chứng theo đúng quy tắc sau:",
+      "   - Với Nhà đất / Căn hộ: CHỈ lấy Số phôi GCN (ví dụ: `GCN QSDĐ: AA 89263305`).",
+      "   - Với Xe ô tô / Xe mô tô: CHỈ lấy Biển kiểm soát (BKS) và Số đăng ký xe (ví dụ: `Xe ô tô BKS: 77A-123.45, Số ĐK: 77012345`).",
+      "4. `detailedText`: ghi đầy đủ thông tin cốt lõi theo chuẩn công chứng (ví dụ: `GCN QSDĐ: AA 89263305, số vào sổ: GCN CH8655, cấp ngày 29/05/2026, Thửa đất số 196, tờ bản đồ số 198, diện tích 125,5m² tại ...` hoặc `Xe ô tô TOYOTA VIOS, BKS: 77A-123.45, Số ĐK: ..., SK: ..., SM: ...`).",
       "5. Chỉ trả về đúng JSON hợp lệ theo schema sau (không kèm markdown):",
       "{",
       '  "assets": [',

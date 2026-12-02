@@ -945,6 +945,7 @@
       shortenContractNumber: document.getElementById("optShortenContract").checked,
       extractBankFromParty: document.getElementById("optExtractBank").checked,
       shortenSpecialistName: document.getElementById("optShortenSpecialist").checked,
+      compactAsset: document.getElementById("optCompactUchiAsset").checked,
       skipUchiAsset: document.getElementById("optSkipUchiAsset").checked
     };
   }
@@ -979,27 +980,12 @@
     }
 
     const skipAsset = document.getElementById("optSkipUchiAsset").checked;
-    let assetSummaryMsg = "Tài sản: Quét/AI riêng ở mục Tài sản";
+    let assetSummaryMsg = "Tài sản: Bỏ qua từ UCHI";
     if (!skipAsset && Array.isArray(parsed.assets) && parsed.assets.length) {
-      const rawAssetText = parsed.assets.map(a => a.text).filter(Boolean).join("\n\n");
-      if (rawAssetText) {
-        document.getElementById("assetAiTextInput").value = rawAssetText;
-        try {
-          const aiRes = await assetAI.analyzeAssetSmart({ text: rawAssetText });
-          if (aiRes.assets && aiRes.assets.length) {
-            lastAssetAiResult = aiRes;
-            renderAssetAiResults(aiRes);
-            applyAssetAiToForm("replace");
-            assetSummaryMsg = `Tài sản (AI): ${aiRes.assets.length}`;
-          }
-        } catch (err) {
-          const fallback = assetAI.analyzeAssetTextLocal(rawAssetText);
-          lastAssetAiResult = fallback;
-          renderAssetAiResults(fallback);
-          applyAssetAiToForm("replace");
-          assetSummaryMsg = `Tài sản (Nội bộ): ${fallback.assets.length}`;
-        }
-      }
+      const container = document.getElementById("assetsContainer");
+      container.innerHTML = "";
+      parsed.assets.forEach(a => addAsset({ text: a.text }));
+      assetSummaryMsg = `Tài sản: ${parsed.assets.length}`;
     }
 
     document.getElementById("editModeBadge").textContent = "Đã tự động điền từ " + (sourceLabel || "UCHI");
@@ -1087,6 +1073,8 @@
     document.getElementById("scanPanelPaste").classList.toggle("section-hidden", mode !== "paste");
     document.getElementById("scanPanelImage").classList.toggle("section-hidden", mode !== "image");
     document.getElementById("scanPanelQr").classList.toggle("section-hidden", mode !== "qr");
+    const autoPanel = document.getElementById("scanPanelAuto");
+    if (autoPanel) autoPanel.classList.toggle("section-hidden", mode !== "auto");
   }
 
   async function processUploadedImage(fileOrBlob) {
@@ -1104,6 +1092,24 @@
     previewWrap.classList.remove("section-hidden");
     progressWrap.classList.remove("section-hidden");
     progressBar.style.width = "5%";
+
+    // 0A) Handle saved UCHI HTML / view-source HTML files
+    if (fileOrBlob.type === "text/html" || /\.html?$/i.test(fileOrBlob.name || "")) {
+      progressText.textContent = "Đang đọc file HTML UCHI...";
+      try {
+        const htmlRaw = await fileOrBlob.text();
+        const structured = scanner.htmlToStructuredText(htmlRaw);
+        progressBar.style.width = "100%";
+        progressText.textContent = `Đã trích xuất nội dung từ file HTML (${fileOrBlob.name || "uchi.html"})!`;
+        ocrResultText.value = structured;
+        runUchiParseAndFill(structured, `File HTML (${fileOrBlob.name || "UCHI"})`);
+      } catch (err) {
+        progressBar.style.width = "0%";
+        progressText.textContent = "Lỗi đọc HTML: " + err.message;
+        showToast("Không đọc được file HTML: " + err.message);
+      }
+      return;
+    }
 
     // 0) Handle PDF input (text extraction + OCR fallback for scanned PDFs)
     if (pdf && pdf.isPdfFile(fileOrBlob)) {
@@ -1673,8 +1679,10 @@
     });
 
     // Re-parse immediately when user toggles scanner smart options
-    ["optShortenContract", "optExtractBank", "optShortenSpecialist", "optSkipUchiAsset"].forEach(id => {
-      document.getElementById(id).addEventListener("change", () => {
+    ["optShortenContract", "optExtractBank", "optShortenSpecialist", "optCompactUchiAsset", "optSkipUchiAsset"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("change", () => {
         const activeText = currentScannerMode === "image"
           ? document.getElementById("ocrResultText").value
           : scanPasteArea.value;
@@ -1949,11 +1957,235 @@
     window.addEventListener("resize", closeRowContextMenu);
   }
 
+  function buildUchiBookmarkletScript() {
+    const hasHttpOrigin = typeof window !== "undefined"
+      && window.location
+      && window.location.protocol.indexOf("http") === 0
+      && window.location.origin;
+    const toolOrigin = hasHttpOrigin ? window.location.origin : "http://127.0.0.1:3000";
+    const toolBaseUrl = typeof window !== "undefined" && window.location
+      ? window.location.href.split("#")[0]
+      : "http://127.0.0.1:3000/";
+
+    return `(function(){
+  function cs(el){if(!el||el.selectedIndex<0)return '';var o=el.options[el.selectedIndex];if(!o)return '';var t=(o.getAttribute('label')||o.textContent||o.value||'').trim();return /^(?:string|number):/.test(t)?'':t;}
+  function rv(r,s){var e=(r||document).querySelector(s);if(!e)return '';return e.tagName==='SELECT'?cs(e):String(e.value||'').trim();}
+  function lpn(list,id){if(!Array.isArray(list)||id===undefined||id===null||id==='')return '';for(var i=0;i<list.length;i++){if(String(list[i].userId)===String(id)||String(list[i].id)===String(id))return [list[i].family_name||'',list[i].first_name||''].filter(Boolean).join(' ').trim();}return '';}
+  var sc=null;
+  try{if(window.angular){var cands=[document.getElementById('accordion'),document.querySelector('[ng-controller]'),document.querySelector('[ng-model="contract.contract_number"]')];for(var q=0;q<cands.length;q++){if(!cands[q])continue;var s=window.angular.element(cands[q]).scope();if(s&&(s.contract||s.privys||s.listProperty)){sc=s;break;}}}}catch(e){}
+  var c=(sc&&sc.contract)||{};
+  var props=[];
+  if(sc&&sc.listProperty&&Array.isArray(sc.listProperty.properties)){
+    for(var i=0;i<sc.listProperty.properties.length;i++){
+      var p=sc.listProperty.properties[i]||{};
+      props.push({type:p.type||'',property_info:p.property_info||'',land_certificate:(p.land&&p.land.land_certificate)||'',car_license_number:(p.vehicle&&p.vehicle.car_license_number)||'',car_regist_number:(p.vehicle&&p.vehicle.car_regist_number)||''});
+    }
+  }
+  if(!props.length){
+    document.querySelectorAll('[ng-repeat*="listProperty.properties"]').forEach(function(pe){
+      var tp=(rv(pe,'select[ng-model="item.type"]')||'').replace(/^(?:string|number):/,'');
+      var pi=rv(pe,'[ng-model="item.property_info"]');
+      var lc=rv(pe,'[ng-model="item.land.land_certificate"]');
+      var bks=rv(pe,'[ng-model="item.vehicle.car_license_number"]');
+      var dk=rv(pe,'[ng-model="item.vehicle.car_regist_number"]');
+      if(pi||lc||bks||dk)props.push({type:tp,property_info:pi,land_certificate:lc,car_license_number:bks,car_regist_number:dk});
+    });
+  }
+  var privys=[];
+  if(sc&&sc.privys&&Array.isArray(sc.privys.privy)){
+    for(var j=0;j<sc.privys.privy.length;j++){
+      var grp=sc.privys.privy[j]||{};var ps=Array.isArray(grp.persons)?grp.persons:[];var out=[];
+      for(var k=0;k<ps.length;k++){var x=ps[k]||{};out.push({template:x.template,name:x.name||'',passport:x.passport||'',address:x.address||'',org_name:x.org_name||'',org_code:x.org_code||'',org_address:x.org_address||''});}
+      privys.push({persons:out});
+    }
+  }
+  if(!privys.length){
+    document.querySelectorAll('[ng-repeat*="privys.privy"]').forEach(function(ge){
+      var ps=[];
+      ge.querySelectorAll('[ng-repeat*="item.persons"]').forEach(function(pe){
+        var on=rv(pe,'[ng-model="item1.org_name"]'),oc=rv(pe,'[ng-model="item1.org_code"]'),oa=rv(pe,'[ng-model="item1.org_address"]'),nm=rv(pe,'[ng-model="item1.name"]'),pp=rv(pe,'[ng-model="item1.passport"]'),ad=rv(pe,'[ng-model="item1.address"]');
+        if(on||oc||oa||nm||pp||ad)ps.push({template:(on||oc||oa)?2:1,org_name:on,org_code:oc,org_address:oa,name:nm,passport:pp,address:ad});
+      });
+      if(ps.length)privys.push({persons:ps});
+    });
+  }
+  var payload={
+    contract_number:c.contract_number||rv(document,'[ng-model="contract.contract_number"]'),
+    received_date:c.received_date||rv(document,'[ng-model="contract.received_date"]'),
+    notary_date:c.notary_date||rv(document,'[ng-model="contract.notary_date"]'),
+    kind_name:(sc&&sc.contractKind&&sc.contractKind.name)||rv(document,'[ng-model="contractKind.name"]'),
+    template_name:(sc&&sc.contractTemplate&&sc.contractTemplate.name)||rv(document,'[ng-model="contractTemplate.name"]'),
+    summary:c.summary||rv(document,'[ng-model="contract.summary"]'),
+    drafter_name:lpn(sc&&sc.drafters,c.drafter_id)||rv(document,'select[ng-model="contract.drafter_id"]'),
+    notary_name:lpn(sc&&sc.notarys,c.notary_id)||rv(document,'select[ng-model="contract.notary_id"]'),
+    bank_name:(sc&&sc.bank&&sc.bank.name)||rv(document,'[ng-model="bank.name"]'),
+    crediter_name:c.crediter_name||rv(document,'[ng-model="contract.crediter_name"]'),
+    cost_tt91:c.cost_tt91!==undefined?c.cost_tt91:rv(document,'[ng-model="contract.cost_tt91"]'),
+    cost_draft:c.cost_draft!==undefined?c.cost_draft:rv(document,'[ng-model="contract.cost_draft"]'),
+    cost_notary_outsite:c.cost_notary_outsite!==undefined?c.cost_notary_outsite:rv(document,'[ng-model="contract.cost_notary_outsite"]'),
+    cost_other_determine:c.cost_other_determine!==undefined?c.cost_other_determine:rv(document,'[ng-model="contract.cost_other_determine"]'),
+    note:c.note||rv(document,'[ng-model="contract.note"]'),
+    privys:privys,
+    properties:props
+  };
+  var apiUrl=${JSON.stringify(toolOrigin + "/api/uchi-push")};
+  var toolUrl=${JSON.stringify(toolBaseUrl)};
+  function openViaHash(){
+    var b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    window.open(toolUrl+'#uchi='+encodeURIComponent(b64),'ToolNhapCongChung');
+  }
+  fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceUrl:location.href,data:payload})})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(){alert('Đã gửi hợp đồng '+(payload.contract_number||'')+' sang Tool Nhập Công Chứng!');})
+    .catch(function(){openViaHash();});
+})();`;
+  }
+
+  function updateUchiAutoBadge(text, isReady) {
+    const badge = document.getElementById("uchiAutoStatusBadge");
+    if (!badge) return;
+    badge.textContent = text;
+    badge.className = "badge " + (isReady ? "badge-green" : "badge-gray");
+  }
+
+  function handleIncomingUchiJson(data, sourceLabel) {
+    if (!data || typeof data !== "object") return false;
+    const opts = getScannerOptions();
+    const parsed = scanner.parseUchiStructuredJson(data, opts);
+    if (!parsed) return false;
+
+    const modal = document.getElementById("recordModalBackdrop");
+    if (modal && modal.classList.contains("section-hidden")) {
+      openAddModal();
+    }
+    applyScannedDataToForm(parsed, sourceLabel || "Auto đọc trang UCHI");
+    const cn = parsed.soHopDong ? "HĐ " + parsed.soHopDong : "dữ liệu mới";
+    updateUchiAutoBadge("UCHI: Đã nhận " + cn, true);
+    return true;
+  }
+
+  function checkUrlHashUchi() {
+    const hash = window.location.hash || "";
+    const match = hash.match(/uchi=([^&]+)/);
+    if (!match) return false;
+    try {
+      const b64 = decodeURIComponent(match[1]);
+      const jsonStr = decodeURIComponent(escape(atob(b64)));
+      const data = JSON.parse(jsonStr);
+      handleIncomingUchiJson(data, "UCHI URL / Bookmarklet");
+      if (history && history.replaceState) {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      } else {
+        window.location.hash = "";
+      }
+      return true;
+    } catch (err) {
+      console.warn("Không giải mã được dữ liệu #uchi từ URL:", err);
+      return false;
+    }
+  }
+
+  function initAutoUchiControls() {
+    const scriptText = buildUchiBookmarkletScript();
+    const linkEl = document.getElementById("uchiBookmarkletLink");
+    if (linkEl) {
+      linkEl.setAttribute("href", "javascript:" + encodeURIComponent(scriptText));
+    }
+
+    const copyBtn = document.getElementById("btnCopyUchiScript");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(scriptText);
+          showToast("Đã copy script đọc UCHI! Dán vào Console (F12) ở tab UCHI để gửi dữ liệu.");
+        } catch (err) {
+          showToast("Không copy tự động được — hãy kéo nút Bookmarklet lên thanh dấu trang.", "error");
+        }
+      });
+    }
+
+    const autoOpt = document.getElementById("optAutoListenUchi");
+    if (autoOpt) {
+      autoOpt.addEventListener("change", () => {
+        if (!global.__HAS_AI_SERVER__) {
+          updateUchiAutoBadge("UCHI: Dùng Extension / Bookmarklet", false);
+          return;
+        }
+        updateUchiAutoBadge(
+          autoOpt.checked ? "UCHI Auto: Đang lắng nghe" : "UCHI Auto: Đã tạm tắt",
+          autoOpt.checked
+        );
+      });
+    }
+
+    window.addEventListener("hashchange", checkUrlHashUchi);
+  }
+
+  function startUchiAutoPolling() {
+    if (!global.__HAS_AI_SERVER__) {
+      updateUchiAutoBadge("UCHI: Dùng Extension / Bookmarklet", false);
+      return;
+    }
+
+    const SESSION_SEEN_KEY = "uchi_last_seen_id";
+    let lastReceivedAt = 0;
+    let lastSeenId = "";
+    try {
+      lastSeenId = sessionStorage.getItem(SESSION_SEEN_KEY) || "";
+    } catch (e) {}
+    let inFlight = false;
+    const autoOpt = document.getElementById("optAutoListenUchi");
+    updateUchiAutoBadge(
+      autoOpt && autoOpt.checked ? "UCHI Auto: Đang lắng nghe" : "UCHI Auto: Đã tạm tắt",
+      Boolean(autoOpt && autoOpt.checked)
+    );
+
+    async function pollOnce() {
+      if (inFlight) return;
+      if (autoOpt && !autoOpt.checked) return;
+      inFlight = true;
+      try {
+        const res = await fetch("/api/uchi-latest?after=" + encodeURIComponent(String(lastReceivedAt)), {
+          cache: "no-store"
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const payload = json && json.payload;
+        if (payload && payload.receivedAt > lastReceivedAt) {
+          lastReceivedAt = payload.receivedAt;
+          if (payload.id && payload.id === lastSeenId) return;
+          lastSeenId = payload.id || String(payload.receivedAt);
+          try {
+            sessionStorage.setItem(SESSION_SEEN_KEY, lastSeenId);
+          } catch (e) {}
+          handleIncomingUchiJson(payload.data, "Auto đọc trang UCHI");
+        }
+      } catch (e) {
+        // Ignore transient server restart / offline errors
+      } finally {
+        inFlight = false;
+      }
+    }
+
+    pollOnce();
+    setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      pollOnce();
+    }, 2200);
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pollOnce();
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     loadInitialStorage();
     bindEvents();
+    initAutoUchiControls();
     initFormDefaults();
     applyPrivacyUI();
     assetAI.initEnvConfig().then(syncAiConfigUI);
+    checkUrlHashUchi();
+    startUchiAutoPolling();
   });
 })(window);

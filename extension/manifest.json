@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "UCHI → Sổ Công Chứng Auto-Reader",
+  "version": "1.0.0",
+  "description": "Tự động đọc dữ liệu hợp đồng từ trang UCHI khi mở hoặc chuyển trang và gửi sang Tool Nhập Sổ Công Chứng.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "http://127.0.0.1:3000/*",
+    "http://localhost:3000/*",
+    "*://*/uchi/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*/uchi/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["page-reader.js"],
+      "matches": ["*://*/uchi/*"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "UCHI Auto-Reader"
+  }
+}

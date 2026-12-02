@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<!-- saved from url=(0044)http://may03:8080/uchi/contract/detail/25369 -->
+<html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><style type="text/css">@charset "UTF-8";[ng\:cloak],[ng-cloak],[data-ng-cloak],[x-ng-cloak],.ng-cloak,.x-ng-cloak,.ng-hide:not(.ng-hide-animate){display:none !important;}ng\:form{display:block;}.ng-animate-shim{visibility:hidden;}.ng-anchor{position:absolute;}</style>
+
+    <meta name="viewport" content="width=device-width, shrink-to-fit=no, initial-scale=1">
+    <!-- Latest compiled and minified CSS -->
+
+    <link rel="stylesheet" href="./UCHI test_files/bootstrap.min.css">
+    <link rel="stylesheet" href="./UCHI test_files/simple-sidebar.css">
+    <link rel="stylesheet" href="./UCHI test_files/basic.css">
+
+    <link rel="stylesheet" href="./UCHI test_files/bootstrap-datepicker.min.css">
+
+    <link rel="stylesheet" href="./UCHI test_files/animate.css">
+    <link rel="stylesheet" href="./UCHI test_files/font-awesome.min.css">
+    <link rel="stylesheet" href="./UCHI test_files/bootstrap-tokenfield.css">
+    <link rel="stylesheet" href="./UCHI test_files/tokenfield-typeahead.css">
+    <link rel="stylesheet" href="./UCHI test_files/contract.css">
+
+    <!-- jQuery library -->
+    <script src="./UCHI test_files/jquery-3.1.1.min.js.tải xuống"></script>
+
+    <!-- Latest compiled JavaScript -->
+    <script src="./UCHI test_files/bootstrap-3.3.7.min.js.tải xuống"></script>
+    <script type="text/javascript" src="./UCHI test_files/bootstrap-datepicker.min.js.tải xuống"></script>
+    <script type="text/javascript" src="./UCHI test_files/bootstrap-datepicker.vi.min.js.tải xuống"></script>
+    <script src="./UCHI test_files/bootstrap-tokenfield.js.tải xuống" type="text/javascript"></script>
+    <script src="./UCHI test_files/main.js.tải xuống" type="text/javascript"></script>
+    <!--script type="text/javascript" src="/uchi/static/plugin/mark/mark.js" charset="UTF-8"></script-->
+    <script type="text/javascript" src="./UCHI test_files/markNew.js.tải xuống" charset="UTF-8"></script>
+    <link rel="stylesheet" href="./UCHI test_files/select2.min.css">
+    <script type="text/javascript" src="./UCHI test_files/select2.min.js.tải xuống"></script>
+    
+    <script src="./UCHI test_files/angular.min.js.tải xuống" type="text/javascript"></script>
+    <script src="./UCHI test_files/angular-sanitize.min.js.tải xuống" type="text/javascript"></script>
+    <script src="./UCHI test_files/contract.js.tải xuống" type="text/javascript"></script>
+    <script src="./UCHI test_files/moment.min.js.tải xuống" type="text/javascript"></script>
+    <script src="./UCHI test_files/jquery-clockpicker.min.js.tải xuống" type="text/javascript"></script>
+
+    
+    
+    <script src="./UCHI test_files/common.js.tải xuống" type="text/javascript"></script>
+    
+    <script>
+        //Check font
+        if(!doesFontExist("UTM-Neo-Sans-Intel")) {
+            addFont("UTM-Neo-Sans-Intel", "/uchi/static/font/UTM-Neo-Sans-Intel.ttf");
+        }
+    </script><style>	@font-face {	    font-family: 'UTM-Neo-Sans-Intel';	    src: url('/uchi/static/font/UTM-Neo-Sans-Intel.ttf') format('truetype');	}	</style>
+<title>UCHI</title>
+    <link rel="Shortcut Icon" href="http://may03:8080/uchi/static/image/osp.ico">
+
+
+
+
+
+
+
+
+
+
+
+
+	
+	<script>
+		var ospApiUrl='http://api.uchi.vn:8080/api';
+		var typeQATCCC = 2;
+	</script>
+
+
+
+</head><body><header>
+	<div class="navbar navbar-inverse navbar-fixed-top" role="navigation">
+		<div class="container-fluid" style="background-color: #2ca9e0">
+			<div class="navbar-header" style="display:flex;align-items: center">
+				<button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-collapse">
+					<span class="icon-bar"></span>
+					<span class="icon-bar"></span>
+					<span class="icon-bar"></span>
+				</button>
+				<a href="http://may03:8080/uchi/home"><img src="./UCHI test_files/stp_logo.png" class="navbar-brand"></a>
+				<div id="office-department">Văn phòng công chứng Phù Cát</div>
+				<div id="office_province" style="display: none;">Bình Định</div>
+				<div id="notary_office_address" style="display: none;">Bình Định</div>
+				
+				<a href="http://may03:8080/uchi/contract/not-sync-list"><img id="bell" src="./UCHI test_files/bell.png">
+					
+				</a>
+				
+				<img id="logout" title="Thoát hệ thống" onclick="showModal()" src="./UCHI test_files/logout.png">
+			</div>
+		</div>
+	</div>
+	<style type="text/css">
+		.popover-content {
+			overflow-y : scroll;
+			word-wrap: break-word;
+			word-break: keep-all;
+			min-height: 100px;
+			max-height: 300px;
+		}
+	</style>
+</header>
+
+
+
+<div id="wrapper">
+
+	<!-- Sidebar -->
+	<div id="sidebar-wrapper" style="background-color: #2a2a2a">
+		<ul class="sidebar-nav">
+			<li class="sidebar-brand" style="background-color: #313131">
+				<div class="profile">
+					<a href="http://may03:8080/uchi/user-info" style="cursor: pointer;">
+                        <div class="profile_pic" id="avatarImage">
+                            <img style="height: 65px;width: 65px" src="./UCHI test_files/user.png" alt="..." class="img-circle profile_img">
+                        </div>
+						<div class="profile_info">
+							<span style="color :white">  Xin chào </span>
+							<img class="edit-profile" src="./UCHI test_files/edit-profile.png">
+							<h2 style="color: white">Trần Thị Hà</h2>
+						</div>
+					</a>
+				</div>
+			</li>
+			<li><a href="http://may03:8080/uchi/home" id="trang-chu"><img class="menu-logo" src="./UCHI test_files/1.png">&nbsp;&nbsp; Trang chủ </a></li>
+			
+			<li>
+				<a href="http://may03:8080/uchi/transaction/search" id="tra-cuu-thong-tin"><img class="menu-logo" src="./UCHI test_files/2.png">&nbsp;&nbsp; Tra cứu thông tin</a>
+			</li>
+			
+			<li>
+				<a href="http://may03:8080/uchi/contract/detail/25369#" class="dropdown active" id="quan-ly-hop-dong"><img class="menu-logo" src="./UCHI test_files/5.png">&nbsp; &nbsp; Quản lý hợp đồng<img class="ar2" src="./UCHI test_files/ar2.png" style="transform: rotate(90deg);"></a>
+				<ul style="">
+					
+					<li class="subitem2">
+						<a href="http://may03:8080/uchi/contract/list" id="ds-hd-cong-chung" class="child-menu">
+							<img class="menu-dot" src="./UCHI test_files/dot.png">
+							Danh sách hợp đồng công chứng
+						</a>
+					</li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/contract/temporary/list" id="ds-hd-online"><img class="menu-dot" src="./UCHI test_files/dot.png">Danh sách hợp đồng online</a></li>
+					<li class="subitem2"><a href="http://may03:8080/uchi/contract/temporary/add" id="soan-hd-online"><img class="menu-dot" src="./UCHI test_files/dot.png">Soạn hợp đồng online</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/contract/not-sync-list" id="ds-hd-chua-db"><img class="menu-dot" src="./UCHI test_files/dot.png">Danh sách hợp đồng chưa đồng bộ</a></li>
+					
+					
+				</ul>
+			</li>
+			
+			<li>
+				<a href="http://may03:8080/uchi/contract/detail/25369#" class="dropdown" id="bao-cao-thong-ke"><img class="menu-logo" src="./UCHI test_files/4.png">&nbsp; &nbsp; Báo cáo thống kê<img class="ar2" src="./UCHI test_files/ar2.png"></a>
+				<ul style="display: none">
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/group" id="bao-cao-theo-nhom"><img class="menu-dot" src="./UCHI test_files/dot.png">Báo cáo theo nhóm</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/by-notary/" id="bao-cao-theo-vpcc"><img class="menu-dot" src="./UCHI test_files/dot.png">Báo cáo theo công chứng viên</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/contract-additional/" id="bao-cao-theo-hd-bo-sung"><img class="menu-dot" src="./UCHI test_files/dot.png">Báo cáo hợp đồng bổ sung</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/contract-error/" id="bao-cao-theo-hd-huy"><img class="menu-dot" src="./UCHI test_files/dot.png">Báo cáo hợp đồng lỗi</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/by-tt03" id="bao-cao-theo-tt03"><img class="menu-dot" src="./UCHI test_files/dot.png">Báo cáo theo TT 03</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/by-tt04" id="bao-cao-theo-tt20"><img class="menu-dot" src="./UCHI test_files/dot.png">Báo cáo theo TT 04</a></li>
+
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/group-bank" id="bao-cao-theo-ngan-hang"><img class="menu-dot" src="./UCHI test_files/dot.png">Báo cáo theo ngân hàng</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/general-stastics" id="tk-tong-hop"><img class="menu-dot" src="./UCHI test_files/dot.png">Thống kê tổng hợp</a></li>
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/sales" id="tk-doanh-thu"><img class="menu-dot" src="./UCHI test_files/dot.png">Thống kê doanh thu</a></li>
+
+					
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/report/contract-certify" id="in-so-cong-chung"><img class="menu-dot" src="./UCHI test_files/dot.png">In sổ hợp đồng công chứng</a></li>
+					
+				</ul>
+			</li>
+
+			
+			<li>
+				<a href="http://may03:8080/uchi/announcement/list" id="thong-bao"><img class="menu-logo" src="./UCHI test_files/6.png">&nbsp; &nbsp; Thông báo</a>
+			</li>
+			
+            
+            <li>
+                <a href="http://may03:8080/uchi/manual/list" id="huong-dan" onclick="showImage()"><img class="menu-logo" src="./UCHI test_files/hdsd.png">&nbsp; &nbsp; Quản lý tài liệu</a>
+            </li>
+            
+			
+			<li>
+				<a href="http://may03:8080/uchi/contract/detail/25369#" class="dropdown" id="mau-giao-dien"><img class="menu-logo" src="./UCHI test_files/5.png">&nbsp; &nbsp; Giao diện hiển thị<img class="ar2" src="./UCHI test_files/ar2.png"></a>
+				<ul style="display: none">
+
+					<li class="subitem2"><a href="http://may03:8080/uchi/template/contract/list" id="tenhopdong"><img class="menu-dot" src="./UCHI test_files/dot.png">Tên Hợp đồng</a></li>
+					<li class="subitem2"><a href="http://may03:8080/uchi/template/privy/list" id="duongsu"><img class="menu-dot" src="./UCHI test_files/dot.png">Đương sự</a></li>
+					<li class="subitem2"><a href="http://may03:8080/uchi/template/property/list" id="taisan"><img class="menu-dot" src="./UCHI test_files/dot.png">Tài sản</a></li>
+					<li class="subitem2"><a href="http://may03:8080/uchi/fee/list" id="phihopdong"><img class="menu-dot" src="./UCHI test_files/dot.png">Phí công chứng</a></li>
+
+
+					
+				</ul>
+			</li>
+			
+			
+			<li>
+				<a href="http://may03:8080/uchi/contract/detail/25369#" class="dropdown" id="quan-tri-he-thong"><img class="menu-logo" src="./UCHI test_files/5.png">&nbsp; &nbsp; Quản trị hệ thống<img class="ar2" src="./UCHI test_files/ar2.png"></a>
+				<ul style="display: none">
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/system/user-list" id="ds-can-bo-stp"><img class="menu-dot" src="./UCHI test_files/dot.png">Danh sách cán bộ</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/system/grouprole-list" id="ds-nhom-quyen"><img class="menu-dot" src="./UCHI test_files/dot.png">Danh sách nhóm quyền</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/contract/list-key-map-contract" id="list-key-map-contract"><img class="menu-dot" src="./UCHI test_files/dot.png">Danh sách từ khóa bóc tách</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/system/contract-history" id="ls-thay-doi-hop-dong"><img class="menu-dot" src="./UCHI test_files/dot.png">Lịch sử thay đổi hợp đồng</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/system/access-history" id="ls-truy-cap-he-thong"><img class="menu-dot" src="./UCHI test_files/dot.png">Lịch sử thao tác hệ thống</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/system/backup-view" id="ds-backup"><img class="menu-dot" src="./UCHI test_files/dot.png">Cấu hình quản trị sao lưu</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/system/configuration" id="system-configuration"><img class="menu-dot" src="./UCHI test_files/dot.png">Sao lưu dữ liệu từ Sở Tư Pháp</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/system/osp/contracttemplate-list" id="mau-hop-dong"><img class="menu-dot" src="./UCHI test_files/dot.png">Quản lý mẫu hợp đồng</a></li>
+					
+					<li class="subitem2"><a href="http://may03:8080/uchi/system/osp/bank-list" id="ngan-hang"><img class="menu-dot" src="./UCHI test_files/dot.png">Đồng bộ ngân hàng</a></li>
+
+					
+				</ul>
+			</li>
+			
+			
+
+			<li>
+				<a href="http://may03:8080/uchi/contact-us" id="lien-he"><img class="menu-logo" src="./UCHI test_files/7.png">&nbsp; &nbsp; Liên hệ</a>
+			</li>
+		</ul>
+		<div>Uchi Sở Tư Pháp v3.0</div>
+	</div>
+	<!-- /#sidebar-wrapper -->
+
+	<!-- Page Content -->
+	<div id="page-content-wrapper">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-lg-12" id="uchi-content">
+
+
+
+
+					<div class="modal fade" id="myModalLogout" role="dialog">
+						<div class="modal-dialog">
+
+							<!-- Modal content-->
+							<div class="modal-content">
+								<div class="panel-heading" style="background-color: #2e9ad0 ">
+									<h5 class="panel-title truong-text-colorwhite ">
+										Thoát hệ thống
+
+										<button type="button" class="close truong-button-xoa" data-dismiss="modal" style="margin-bottom: 5px"><img src="./UCHI test_files/close.png" class="control-label truong-imagexoa-fix"></button>
+									</h5>
+
+								</div>
+
+								<div class="panel-body">
+									<div class="truong-modal-padding" style="padding-bottom: 7%;">
+										<label class="col-md-12 control-label align-giua notification">Bạn có thực sự muốn thoát khỏi hệ thống ? </label>
+									</div>
+								</div>
+								<div class="modal-footer">
+									<div class="col-md-2 col-md-offset-4">
+										<a href="http://may03:8080/uchi/logout" class="truong-small-linkbt"> <input type="button" data-toggle="modal" data-target="#myModalLogout" class="form-control luu" name="" value="Đồng ý"> </a>
+									</div>
+									<div class="col-md-2 ">
+										<input type="button" class="form-control huybo" name="" data-toggle="modal" data-target="#myModalLogout" value="Hủy bỏ">
+									</div>
+
+								</div>
+							</div>
+
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Modal -->
+	<div class="modal fade" id="helpForm" role="dialog">
+		<div class="modal-dialog" id="modal-qa">
+
+		<!-- Modal content-->
+			<div class="modal-content">
+
+				<div class="panel-heading" style="background-color: #2ca9e0; height: 58px ">
+				<h5 class="panel-title truong-text-colorwhite" style="text-align: center; font-size: 30px">
+					<img src="./UCHI test_files/faq.png" style="height: 43px"> Những câu hỏi thường gặp
+
+					
+
+
+				</h5>
+
+				</div>
+
+				<div class="panel-body">
+
+					<div class="panel-group" id="faqAccordion" style="margin-top: 0px !important;">
+
+					</div>
+
+				</div>
+
+			
+			</div>
+
+		</div>
+	</div>
+
+	
+
+
+<script>
+	function showModal() {
+		$("#myModalLogout").modal("show");
+    };
+
+	function dong_bo_master_hiden() {
+		var display = $("#dong_bo_master_hiden").css("display");
+		if(display == 'none'){
+			$("#dong_bo_master_hiden").css("display","");
+		}else {
+			$("#dong_bo_master_hiden").css("display","none");
+		}
+	};
+
+</script>
+
+	<script>
+
+	function getQA(){
+		var urlRequest = ospApiUrl + "/question-help/search";
+		$.ajax({
+			type: "GET",
+			url: urlRequest,
+			dataType: 'json',
+			contentType: 'application/json; charset=utf-8',
+			data: {
+				type: typeQATCCC,
+			},
+			success: function (response) {
+		var html = "";
+				var result = response;
+				for(var i=0;i<result.length;i++){
+					html += '<div class="panel panel-default ">\n'+
+					'\t\t\t\t\t\t\t<div class="panel-heading accordion-toggle question-toggle collapsed" data-toggle="collapse"'+
+					'data-parent="#faqAccordion" data-target="#question'+i+'">\n'+
+					'\t\t\t\t\t\t\t\t<h4 class="panel-title">\n'+
+					'\t\t\t\t\t\t\t\t\t<a href="#" class="ing">'+result[i].question+'</a>\n'+
+					'\t\t\t\t\t\t\t\t</h4>\n'+
+					'\t\t\t\t\t\t\t</div>\n'+
+					'\t\t\t\t\t\t\t<div id="question'+i+'" class="panel-collapse collapse" style="height: 0px;">\n'+
+					'\t\t\t\t\t\t\t\t<div class="panel-body">\n'+
+					'\t\t\t\t\t\t\t\t<h5><span class="label label-primary" style="background-color: #2ca9e0">Trả lời</span></h5>\n'+
+					'\t\t\t\t\t\t\t\t\t<p>'+result[i].answer+'</p>\n'+
+					'\t\t\t\t\t\t\t\t</div>\n'+
+					'\t\t\t\t\t\t\t</div>\n'+
+					'\t\t\t\t\t\t</div>';
+		}
+				$("#faqAccordion").html("");
+				$("#faqAccordion").append(html);
+
+			},
+				error: function (e) {
+				console.log("ERROR: ", e);
+				},
+				done: function (e) {
+				console.log("DONE");
+				}
+			})
+		}
+	</script>
+
+
+
+<script type="text/javascript">
+    var id = '25369';
+    var from='';
+    var code='';
+    var template_id='25';
+    var sub_template_id='';
+    var notary_id='55';
+    var drafter_id='45';
+    var url='http://may03:8080/apitcccbdi';
+    var contextPath='/uchi';
+    var contract_id='25369';
+    var conTractTemPlatePostCustumAddJS = '/uchi/system/osp/contracttemplate-add-custum';
+    var conTractTemPlatePostCustumUpdateJS = '/uchi/system/osp/contracttemplate-update-custum';
+</script>
+
+<link rel="stylesheet" href="./UCHI test_files/uchi.css">
+<link rel="stylesheet" href="./UCHI test_files/editor.css">
+<link rel="stylesheet" href="./UCHI test_files/tree.css" type="text/css">
+<script src="./UCHI test_files/FileSaver.js.tải xuống"></script>
+<script src="./UCHI test_files/jquery.wordexport.js.tải xuống"></script>
+
+<script src="./UCHI test_files/tree.js.tải xuống"></script>
+
+<script type="text/javascript" src="./UCHI test_files/curency.js.tải xuống"></script>
+<script src="./UCHI test_files/contract.detail.js.tải xuống" type="text/javascript"></script>
+<script src="./UCHI test_files/jQuery.print.js.tải xuống"></script>
+
+
+<div id="menu-map">
+    <a href="http://may03:8080/uchi/contract/detail/25369#menu-toggle" id="menu-toggle"><img src="./UCHI test_files/menu-icon.png"></a>
+    <span id="web-map">Chi tiết hợp đồng công chứng</span>
+</div>
+<div class="truong-form-chinhbtt ng-scope" ng-app="osp" ng-controller="contractDetailController">
+    <div id="uchi-status">
+        
+    </div>
+    <div class="panel-group" id="accordion">
+        <div class="form-horizontal" action="" method="post">
+            <div class="panel panel-default" id="panel1">
+                <div class="panel-heading">
+                    <h4 class="panel-title">Thông tin hợp đồng</h4>
+                </div>
+                <div class="panel-body">
+                    <input type="hidden" ng-model="contract.entry_user_id" ng-init="contract.entry_user_id='42'" autocomplete="off" class="ng-pristine ng-untouched ng-valid ng-not-empty">
+                    <input type="hidden" ng-model="entry_user_id_login" ng-init="entry_user_id_login='42'" autocomplete="off" class="ng-pristine ng-untouched ng-valid ng-not-empty">
+                    
+                        <div class="row truong-inline-field">
+                            <div class="form-group">
+                                <label class="col-md-3 control-label  label-bam-trai">Nhóm hợp đồng</label>
+                                <div class="col-md-9">
+                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" name="contractKind.name" ng-model="contractKind.name" disabled="true">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row truong-inline-field">
+                            <div class="form-group">
+                                <label class="col-md-3 control-label  label-bam-trai">Tên hợp đồng</label>
+                                <div class="col-md-9">
+                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" name="contractTemplate.name" ng-model="contractTemplate.name" disabled="true">
+
+                                </div>
+                            </div>
+                        </div>
+                        <div ng-show="contract.kindhtml.length&gt;0" class="ng-hide">
+                            <div ng-show="contractTemplatesApiece != '' &amp;&amp; contractTemplatesApiece != null" class="ng-hide">
+                                <div class="row truong-inline-field">
+                                    <div class="form-group">
+                                        <label class="col-md-3 control-label  label-bam-trai">Tên mẫu hợp đồng</label>
+                                        <div class="col-md-9">
+                                            <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" name="contractTemplatesApiece.name" ng-model="contractTemplatesApiece.name" disabled="true">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    
+                    
+
+
+
+                    <div class="row truong-inline-field">
+                        <div class="form-group">
+                            <label class="col-md-3 control-label  label-bam-trai">Số hợp đồng</label>
+                            <div class="col-md-9">
+                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" name="contract.contract_number" ng-model="contract.contract_number" disabled="true">
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="row truong-inline-field">
+                        <div class="form-group">
+
+                                <label class="col-md-3 control-label  label-bam-trai">Ngày thụ lý</label>
+                                <div class="col-md-3">
+                                    <input type="text" class="form-control ng-untouched ng-valid ng-dirty ng-not-empty" ng-model="contract.received_date" id="drafterDate" disabled="true">
+                                </div>
+
+                                <label class="col-md-3 control-label ">Ngày công chứng</label>
+                                <div class="col-md-3 ">
+                                    <input type="text" class="form-control ng-untouched ng-valid ng-dirty ng-not-empty" ng-model="contract.notary_date" id="notaryDate" disabled="true">
+                                </div>
+
+
+                        </div>
+
+                    </div>
+
+                 
+                    <div class="row truong-inline-field">
+                        <div class="form-group">
+
+                            <label class="col-md-3 control-label  label-bam-trai">Chuyên viên soạn thảo</label>
+                            <div class="col-md-3">
+                                <select class="selectpicker select2 col-md-12 no-padding select2-hidden-accessible ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.drafter_id" disabled="" ng-options="item.userId as item.family_name  +' ' + item.first_name  for item in drafters" tabindex="-1" aria-hidden="true"><option label="Lê Huỳnh Tuyết Trinh" value="number:45" selected="selected">Lê Huỳnh Tuyết Trinh</option><option label="Phạm Bảo Trung" value="number:46">Phạm Bảo Trung</option><option label="Đỗ Thị Thu Nguyên" value="number:47">Đỗ Thị Thu Nguyên</option><option label="Đào Thanh Hà Vy" value="number:48">Đào Thanh Hà Vy</option><option label="Nguyễn Thị Hoàng Na" value="number:50">Nguyễn Thị Hoàng Na</option><option label="Đặng Thị Hà" value="number:51">Đặng Thị Hà</option><option label="Hà Thanh Tín" value="number:52">Hà Thanh Tín</option><option label="Nguyễn Vi Uyên My" value="number:54">Nguyễn Vi Uyên My</option><option label="Trương Văn Tùng" value="number:56">Trương Văn Tùng</option><option label="Trần Thị Ngọc Trâm" value="number:57">Trần Thị Ngọc Trâm</option></select><span class="select2 select2-container select2-container--default select2-container--disabled" dir="ltr" style="width: 100%;"><span class="selection"><span class="select2-selection select2-selection--single" role="combobox" aria-haspopup="true" aria-expanded="false" tabindex="-1" aria-labelledby="select2-4ifb-container"><span class="select2-selection__rendered" id="select2-4ifb-container" title="Lê Huỳnh Tuyết Trinh"><span class="select2-selection__clear">×</span>Lê Huỳnh Tuyết Trinh</span><span class="select2-selection__arrow" style="text-align: left !important;" role="presentation"><b role="presentation"></b></span></span></span><span class="dropdown-wrapper" aria-hidden="true"></span></span>
+                            </div>
+
+                            <label class="col-md-3 control-label ">Công chứng viên</label>
+                            <div class="col-md-3">
+                                <select class="selectpicker select2 col-md-12 no-padding select2-hidden-accessible ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.notary_id" disabled="" ng-options="item.userId as item.family_name +' ' + item.first_name  for item in notarys" tabindex="-1" aria-hidden="true"><option label="Trần Thị Hà" value="number:42">Trần Thị Hà</option><option label="Nguyễn Thị Minh Hương" value="number:43">Nguyễn Thị Minh Hương</option><option label="Đặng Văn Quí" value="number:44">Đặng Văn Quí</option><option label="Nguyễn Thị Linh Châu" value="number:49">Nguyễn Thị Linh Châu</option><option label="Phạm Minh Hải" value="number:53">Phạm Minh Hải</option><option label="Thái Công Bình" value="number:55" selected="selected">Thái Công Bình</option><option label="Võ Yến" value="number:58">Võ Yến</option></select><span class="select2 select2-container select2-container--default select2-container--disabled" dir="ltr" style="width: 100%;"><span class="selection"><span class="select2-selection select2-selection--single" role="combobox" aria-haspopup="true" aria-expanded="false" tabindex="-1" aria-labelledby="select2-qtg4-container"><span class="select2-selection__rendered" id="select2-qtg4-container" title="Thái Công Bình"><span class="select2-selection__clear">×</span>Thái Công Bình</span><span class="select2-selection__arrow" style="text-align: left !important;" role="presentation"><b role="presentation"></b></span></span></span><span class="dropdown-wrapper" aria-hidden="true"></span></span>
+                            </div>
+
+                        </div>
+                    </div>
+                
+                    
+
+                    <div class="row truong-inline-field">
+                        <div class="form-group">
+
+                            <div class="">
+                                <label class="col-md-3 control-label  label-bam-trai">Tóm tắt nội dung</label>
+                                <div class="col-md-9">
+                                    <textarea class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" name="contract.summary" ng-model="contract.summary" disabled="true"></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="row truong-inline-field">
+                        <div class="form-group">
+                            <label class="col-md-3 control-label  label-bam-trai">Giá trị hợp đồng</label>
+                            <div class="col-md-3">
+                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" name="contract.contract_value" ng-model="contract.contract_value" format="number" disabled="true">
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="row truong-inline-field">
+                        
+                        <div class="form-group" ng-init="contract.notary_place_flag=1">
+                            
+                                <label class="col-sm-3 control-label label-bam-trai">Địa điểm công chứng</label>
+                                <div class="col-md-9">
+                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" name="contract.notary_place" ng-model="contract.notary_place" disabled="true">
+                                </div>
+                            
+
+                            
+
+                                <label class="col-sm-3 control-label label-bam-trai"></label>
+                                <div class="radio col-md-2">
+                                    <label>
+                                        <input type="radio" ng-model="contract.notary_place_flag" ng-value="1" disabled="true" class="ng-pristine ng-untouched ng-valid ng-not-empty" name="3" value="1">
+                                        Tại văn phòng
+                                    </label>
+                                </div>
+                                <div class="radio col-md-2">
+                                    <label>
+                                        <input type="radio" ng-model="contract.notary_place_flag" ng-value="0" disabled="true" class="ng-pristine ng-untouched ng-valid ng-not-empty" name="4" value="0">
+                                        Ngoài văn phòng
+                                    </label>
+                                </div>
+                            
+
+                        </div>
+                    </div>
+
+                    <!-- ngIf: contractTemplate.period_flag==1 --><div class="row truong-inline-field ng-scope" ng-if="contractTemplate.period_flag==1">
+                        <div class="form-group">
+                            <label class="col-md-3 control-label  label-bam-trai">Thời hạn</label>
+                            <div class="col-md-3">
+                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" name="contract.contract_period" ng-model="contract.contract_period" id="periodDate" disabled="">
+                            </div>
+                        </div>
+                    </div><!-- end ngIf: contractTemplate.period_flag==1 -->
+
+                    <!-- ngIf: contractTemplate.mortage_cancel_func==1 --><div ng-if="contractTemplate.mortage_cancel_func==1" class="ng-scope">
+                        <div class="row truong-inline-field">
+                            <div class="form-group">
+                                <label class="col-sm-3 control-label label-bam-trai">Giải chấp</label>
+                                <div class="col-sm-9" ng-switch="" on="contract.mortage_cancel_flag">
+                                    <!-- ngSwitchWhen: 1 -->
+                                    <!-- ngSwitchDefault: --><label ng-switch-default="" class="ng-scope">Chưa giải chấp </label><!-- end ngSwitchWhen: -->
+                                </div>
+                            </div>
+                        </div>
+                    </div><!-- end ngIf: contractTemplate.mortage_cancel_func==1 -->
+
+
+                </div>
+            </div>
+
+            <div ng-switch="" on="contract.kindhtml.length&gt;0">
+                <!-- ngSwitchWhen: false --><div ng-switch-when="false" class="ng-scope">
+                    <div class="panel panel-default">
+                        <header class="panel-heading font-bold" style="margin-bottom: 20px;">
+                            <h4 class=" panel-title">Thông tin đương sự</h4>
+                        </header>
+                        
+
+                        <div class="panel-body">
+                            <!-- ngRepeat: (itemIndex,item) in privys.privy track by $index --><section class="panel panel-default ng-scope" ng-repeat="(itemIndex,item) in privys.privy track by $index">
+                                <header class="panel-heading font-bold" style="margin-bottom: 20px;">
+                                    <label class="control-label label-bam-trai ng-binding" style="color:#2a2aff">Bên thế chấp (sau đây gọi là Bên A):</label>
+                                </header>
+                                <div class="panel-body">
+                                    <!-- ngRepeat: item1 in item.persons track by $index --><section class="panel panel-default ng-scope" ng-repeat="item1 in item.persons track by $index">
+                                        <header class="panel-heading font-bold" style="margin-bottom: 20px;">
+                                            <label class="control-label label-bam-trai ng-binding" style="color:#2a2aff">Đương sự 1</label>
+                                        </header>
+                                        <div class="panel-body" ng-switch="" on="item1.template==2">
+                                            <!-- ngSwitchWhen: true -->
+                                            <!-- ngSwitchDefault: --><div ng-switch-default="" class="ng-scope">
+                                                <div class="form-group">
+                                                    <div class="col-md-3">
+                                                        <label class="col-sm-12 control-label label-bam-trai ng-binding">Ông</label>
+                                                    </div>
+                                                    <div class="col-sm-9">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.name" disabled="">
+                                                    </div>
+
+                                                </div>
+                                            </div><!-- end ngSwitchWhen: -->
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">Ngày sinh</label>
+                                                </div>
+                                                <div class="col-sm-9">
+                                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.birthday" id="birthday0-0" disabled="">
+                                                </div>
+
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">CMND/Hộ chiếu/CCCD</label>
+                                                </div>
+
+                                                <div class="col-sm-9 ">
+                                                    <input maxlength="50" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item1.passport" disabled="true">
+                                                </div>
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">Ngày cấp</label>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.certification_date" id="certification0-0" disabled="true">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label">Nơi cấp</label>
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <input maxlength="100" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item1.certification_place" disabled="true">
+                                                </div>
+
+
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">Địa chỉ</label>
+                                                </div>
+                                                <div class="col-sm-9">
+                                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.address" disabled="true">
+                                                </div>
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">Mô tả</label>
+                                                </div>
+                                                <div class="col-sm-9 ">
+                                                    <input maxlength="500" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item1.description" disabled="true">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section><!-- end ngRepeat: item1 in item.persons track by $index -->
+
+                                </div>
+
+                            </section><!-- end ngRepeat: (itemIndex,item) in privys.privy track by $index --><section class="panel panel-default ng-scope" ng-repeat="(itemIndex,item) in privys.privy track by $index">
+                                <header class="panel-heading font-bold" style="margin-bottom: 20px;">
+                                    <label class="control-label label-bam-trai ng-binding" style="color:#2a2aff">Bên nhận thế chấp (sau đây gọi là Bên B):</label>
+                                </header>
+                                <div class="panel-body">
+                                    <!-- ngRepeat: item1 in item.persons track by $index --><section class="panel panel-default ng-scope" ng-repeat="item1 in item.persons track by $index">
+                                        <header class="panel-heading font-bold" style="margin-bottom: 20px;">
+                                            <label class="control-label label-bam-trai ng-binding" style="color:#2a2aff">Đương sự 1</label>
+                                        </header>
+                                        <div class="panel-body" ng-switch="" on="item1.template==2">
+                                            <!-- ngSwitchWhen: true --><div ng-switch-when="true" class="ng-scope">
+                                                <div class="form-group">
+                                                    <div class="col-md-3">
+                                                        <label class="col-sm-12 control-label label-bam-trai">Tên công ty</label>
+                                                    </div>
+                                                    <div class="col-sm-9">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.org_name" disabled="">
+                                                    </div>
+
+                                                </div>
+                                                <div class="form-group">
+                                                    <div class="col-md-3">
+                                                        <label class="col-sm-12 control-label label-bam-trai">Mã số thuế</label>
+                                                    </div>
+                                                    <div class="col-sm-9">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.org_code" disabled="">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group">
+                                                    <div class="col-md-3">
+                                                        <label class="col-sm-12 control-label label-bam-trai">Đăng kí lần đầu ngày</label>
+                                                    </div>
+
+                                                    <div class="col-md-3 ">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item1.first_registed_date" id="first_registed_date0" disabled="true">
+                                                    </div>
+                                                    <label class="col-md-3 control-label  label-bam-phai">Đăng kí thay đổi lần thứ</label>
+                                                    <div class="col-md-3">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item1.number_change_registed" disabled="">
+                                                    </div>
+
+
+                                                </div>
+                                                <div class="form-group">
+                                                    <div class="col-md-3">
+                                                        <label class="col-sm-12 control-label label-bam-trai">Ngày đăng kí thay đổi</label>
+                                                    </div>
+                                                    <div class="col-md-3 ">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item1.change_registed_date" id="change_registed_date0" disabled="true">
+                                                    </div>
+                                                    <label class="col-md-3 control-label  label-bam-phai">Theo</label>
+                                                    <div class="col-md-3">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item1.department_issue" disabled="">
+                                                    </div>
+
+
+                                                </div>
+                                                <div class="form-group">
+                                                    <div class="col-md-3">
+                                                        <label class="col-sm-12 control-label label-bam-trai">Địa chỉ công ty</label>
+                                                    </div>
+                                                    <div class="col-sm-9">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.org_address" disabled="">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group">
+                                                    <div class="col-md-3">
+                                                        <label class="col-sm-12 control-label label-bam-trai">Họ tên người đại diện</label>
+                                                    </div>
+                                                    <div class="col-sm-9">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.name" disabled="">
+                                                    </div>
+
+                                                </div>
+                                                <div class="form-group">
+                                                    <div class="col-md-3">
+                                                        <label class="col-sm-12 control-label label-bam-trai">Chức vụ</label>
+                                                    </div>
+                                                    <div class="col-sm-9">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.position" disabled="">
+                                                    </div>
+                                                </div>
+                                            </div><!-- end ngSwitchWhen: -->
+                                            <!-- ngSwitchDefault: -->
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">Ngày sinh</label>
+                                                </div>
+                                                <div class="col-sm-9">
+                                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item1.birthday" id="birthday1-0" disabled="">
+                                                </div>
+
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">CMND/Hộ chiếu/CCCD</label>
+                                                </div>
+
+                                                <div class="col-sm-9 ">
+                                                    <input maxlength="50" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item1.passport" disabled="true">
+                                                </div>
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">Ngày cấp</label>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item1.certification_date" id="certification1-0" disabled="true">
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label">Nơi cấp</label>
+                                                </div>
+
+                                                <div class="col-md-3">
+                                                    <input maxlength="100" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item1.certification_place" disabled="true">
+                                                </div>
+
+
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">Địa chỉ</label>
+                                                </div>
+                                                <div class="col-sm-9">
+                                                    <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item1.address" disabled="true">
+                                                </div>
+                                            </div>
+                                            <div class="form-group">
+                                                <div class="col-md-3">
+                                                    <label class="col-sm-12 control-label label-bam-trai">Mô tả</label>
+                                                </div>
+                                                <div class="col-sm-9 ">
+                                                    <input maxlength="500" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item1.description" disabled="true">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </section><!-- end ngRepeat: item1 in item.persons track by $index -->
+
+                                </div>
+
+                            </section><!-- end ngRepeat: (itemIndex,item) in privys.privy track by $index -->
+                        </div>
+                        
+                        
+                    </div>
+
+                    <div class="panel panel-default">
+                        <header class="panel-heading font-bold" style="margin-bottom: 20px;">
+                            <h4 class=" panel-title">Thông tin tài sản</h4>
+                        </header>
+                        <div class="panel-body">
+                            <!-- ngRepeat: item in listProperty.properties track by $index --><section class="panel panel-default ng-scope" ng-repeat="item in listProperty.properties track by $index">
+                                    <header class="panel-heading font-bold">
+                                        <label class="control-label label-bam-trai ng-binding" style="color:#2a2aff">Tài sản 1</label>
+                                    </header>
+                                    <div class="panel-body">
+                                        <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                            <label class="col-sm-3 control-label  label-bam-trai">Loại tài sản</label>
+                                            <div class="col-sm-4 input-group">
+                                                <select name="type" ng-model="item.type" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" disabled="">
+                                                    <option value="01" selected="selected">Nhà đất</option>
+                                                    <option value="02">Ôtô-xe máy</option>
+                                                    <option value="99">Tài sản khác</option>
+                                                </select>
+                                                <span class="input-group-btn">
+                                                <a class="btn btn-primary btn-sm" style="margin-left:10px;" ng-click="showDetails= !showDetails" type="button">
+                                                    <div ng-switch="" on="showDetails">
+                                                        <!-- ngSwitchWhen: true -->
+                                                        <!-- ngSwitchDefault: --><div ng-switch-default="" class="ng-scope">
+                                                            Thông tin chi tiết
+                                                        </div><!-- end ngSwitchWhen: -->
+                                                    </div>
+                                                </a>
+                                                </span>
+                                            </div>
+
+                                        </div>
+
+                                        <div ng-show="!showDetails">
+                                            <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                <label class="col-sm-3 control-label label-bam-trai">Thông tin tài sản</label>
+                                                <div class="col-sm-9 input-group">
+                                                    <textarea maxlength="1000" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" rows="5" name="propertyInfo" ng-model="item.property_info" disabled="true"></textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div ng-show="showDetails" class="ng-hide">
+                                            <div ng-show="item.type=='01'">
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Địa chỉ</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input maxlength="200" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item.land.land_address" disabled="true">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Số giấy chứng nhận</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input maxlength="50" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item.land.land_certificate" disabled="true">
+                                                    </div>
+                                                </div>
+
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label  label-bam-trai">Nơi cấp</label>
+                                                    <div class="col-sm-3" style="padding: 0px 0px!important;">
+                                                        <input maxlength="100" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item.land.land_issue_place" disabled="">
+                                                    </div>
+
+                                                    <label class="col-sm-3 control-label ">Ngày cấp</label>
+                                                    <div class="col-sm-3 " style="padding: 0px 0px!important;">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item.land.land_issue_date" id="landDate0" disabled="true">
+                                                    </div>
+                                                </div>
+
+
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+
+                                                    <label class="col-md-3 control-label  label-bam-trai">Thửa đất số</label>
+                                                    <div class="col-md-3" style="padding: 0px 0px!important;">
+                                                        <input maxlength="50" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item.land.land_number" disabled="true">
+                                                    </div>
+
+                                                    <label class="col-md-3 control-label ">Tờ bản đồ số</label>
+                                                    <div class="col-md-3 " style="padding: 0px 0px!important;">
+                                                        <input maxlength="50" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item.land.land_map_number" disabled="true">
+                                                    </div>
+
+
+                                                </div>
+
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Tài sản gắn liền với đất</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input maxlength="200" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty ng-valid-maxlength" ng-model="item.land.land_associate_property" disabled="true">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Loại nhà ở</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item.land.land_type" disabled="true">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Diện tích xây dựng</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item.land.construction_area" disabled="true">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Diện tích sàn </label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item.land.building_area" disabled="true">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Hình thức sở hữu</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item.land.land_use_type" disabled="true">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Cấp nhà ở</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="item.land.land_sort" disabled="true">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Thời hạn sở hữu</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item.land.land_use_period" disabled="true">
+                                                    </div>
+                                                </div>
+
+
+                                            </div>
+                                            <div ng-show="item.type=='02'" class="ng-hide">
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Biển kiểm soát</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input maxlength="50" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty ng-valid-maxlength" ng-model="item.vehicle.car_license_number" disabled="true">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Số giấy đăng ký</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <input maxlength="100" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty ng-valid-maxlength" ng-model="item.vehicle.car_regist_number" disabled="true">
+                                                    </div>
+                                                </div>
+
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+
+                                                    <label class="col-md-3 control-label  label-bam-trai">Nơi cấp</label>
+                                                    <div class="col-md-3" style="padding: 0px 0px!important;">
+                                                        <input maxlength="200" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty ng-valid-maxlength" ng-model="item.vehicle.car_issue_place" disabled="true">
+                                                    </div>
+
+                                                    <label class="col-md-3 control-label ">Ngày cấp</label>
+                                                    <div class="col-md-3 " style="padding: 0px 0px!important;">
+                                                        <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="item.vehicle.car_issue_date" id="carDate0" disabled="true">
+                                                    </div>
+
+                                                </div>
+
+
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+
+                                                    <label class="col-md-3 control-label  label-bam-trai">Số khung</label>
+                                                    <div class="col-md-3" style="padding: 0px 0px!important;">
+                                                        <input maxlength="50" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty ng-valid-maxlength" ng-model="item.vehicle.car_frame_number" disabled="true">
+                                                    </div>
+
+                                                    <label class="col-md-3 control-label ">Số máy</label>
+                                                    <div class="col-md-3 " style="padding: 0px 0px!important;">
+                                                        <input maxlength="50" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty ng-valid-maxlength" ng-model="item.vehicle.car_machine_number" disabled="true">
+                                                    </div>
+                                                </div>
+
+                                            </div>
+
+                                            <div ng-show="item.type=='99'" class="ng-hide">
+                                                <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                    <label class="col-sm-3 control-label label-bam-trai">Thông tin tài sản</label>
+                                                    <div class="col-sm-9 input-group">
+                                                        <textarea maxlength="1000" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" rows="5" ng-model="item.property_info" disabled="true"></textarea>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                <label class="col-sm-3 control-label label-bam-trai">Thông tin chủ sở hữu</label>
+                                                <div class="col-sm-9 input-group">
+                                                    <input maxlength="500" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty ng-valid-maxlength" ng-model="item.owner_info" disabled="true">
+                                                </div>
+                                            </div>
+                                            <div class="form-group" style="padding-right: 20px;padding-left: 20px">
+                                                <label class="col-sm-3 control-label label-bam-trai">Thông tin khác</label>
+                                                <div class="col-sm-9 input-group">
+                                                    <input maxlength="1000" type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty ng-valid-maxlength" ng-model="item.other_info" disabled="true">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </section><!-- end ngRepeat: item in listProperty.properties track by $index -->
+                        </div>
+                    </div>
+
+                </div><!-- end ngSwitchWhen: -->
+                <!-- ngSwitchDefault: -->
+            </div>
+
+
+
+            <section class="panel panel-default">
+                <header class="panel-heading font-bold">
+                    <h4 class="control-label required label-bam-trai">Thông tin khác</h4>
+                </header>
+                <div class="panel-body">
+
+                        <div class="col-sm-6">
+
+
+                            <section class="panel panel-default">
+                                <header class="panel-heading font-bold">Ngân hàng</header>
+                                <div class="panel-body">
+                                    <form class="bs-example form-horizontal ng-pristine ng-valid">
+                                        <div class="form-group">
+                                            <label class="col-sm-4 control-label label-bam-trai">Tình trạng hợp đồng</label>
+                                            <div class="col-sm-8">
+                                                <div class="radio">
+                                                    <label>
+                                                        <input type="checkbox" ng-model="checkBank" ng-click="showDescrip=!showDescrip" disabled="true" class="ng-pristine ng-untouched ng-valid ng-empty">
+                                                        Hợp đồng cần bổ sung hồ sơ
+                                                    </label>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                        <div class="form-group ng-hide" ng-show="showDescrip">
+                                            <label class="col-md-4 control-label label-bam-trai">Mô tả</label>
+                                            <div class="col-md-8">
+                                                <textarea rows="3" ng-model="contract.addition_description" class="form-control ng-pristine ng-untouched ng-valid ng-empty" placeholder="" disabled="true"></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-sm-4 control-label label-bam-trai"></label>
+                                            <div class="col-sm-8">
+
+                                                <div class="radio">
+                                                    <label>
+                                                        <input type="checkbox" ng-model="checkError" ng-click="showError=!showError" disabled="" class="ng-pristine ng-untouched ng-valid ng-empty">
+                                                        Hợp đồng lỗi
+                                                    </label>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                        <div class="form-group ng-hide" ng-show="showError">
+                                            <label class="col-lg-4 control-label label-bam-trai">Mô tả lỗi</label>
+                                            <div class="col-lg-8">
+                                                <textarea rows="3" ng-model="contract.error_description" class="form-control ng-pristine ng-untouched ng-valid ng-empty" placeholder="" disabled=""></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Tên ngân hàng</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="bank.name" placeholder="" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Cán bộ tín dụng</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="contract.crediter_name" placeholder="" disabled="true">
+                                            </div>
+                                        </div>
+                                        
+
+                                    </form>
+                                </div>
+                            </section>
+                            <section class="panel panel-default">
+                                <header class="panel-heading font-bold">Thông tin lưu trữ</header>
+                                <div class="panel-body">
+                                    <form class="bs-example form-horizontal ng-pristine ng-valid">
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Số tờ HĐ</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.number_of_sheet" placeholder="" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Số trang HĐ</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.number_of_page" placeholder="" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Số bản công chứng</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.number_copy_of_contract" placeholder="" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-lg-4 control-label label-bam-trai">File đính kèm</label>
+                                            <div class="col-lg-8" ng-switch="" on="contract.file_name.length&gt;0">
+                                                <!-- ngSwitchWhen: true -->
+                                                <!-- ngSwitchDefault: --><div ng-switch-default="" class="ng-scope">
+                                                    <span>Không có file đính kèm</span>
+                                                </div><!-- end ngSwitchWhen: -->
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Lưu trữ bản gốc</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-empty" ng-model="contract.original_store_place" placeholder="" disabled="true">
+                                            </div>
+                                        </div>
+
+                                    </form>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="col-sm-6">
+                            <section class="panel panel-default">
+                                <header class="panel-heading font-bold">Thu phí (VNĐ)</header>
+                                <div class="panel-body">
+                                    <form class="bs-example form-horizontal ng-pristine ng-valid">
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Phí công chứng</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.cost_tt91" ng-change="calculateTotal()" format="number" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Thù lao công chứng</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.cost_draft" ng-change="calculateTotal()" format="number" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Dịch vụ công chứng ngoài</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.cost_notary_outsite" ng-change="calculateTotal()" format="number" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Dịch vụ xác minh khác</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" ng-model="contract.cost_other_determine" ng-change="calculateTotal()" format="number" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Tổng phí</label>
+                                            <div class="col-md-8">
+                                                <input type="text" ng-model="contract.cost_total" class="form-control ng-pristine ng-untouched ng-valid ng-not-empty" placeholder="" format="number" disabled="true">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="col-md-4 control-label label-bam-trai">Ghi chú</label>
+                                            <div class="col-md-8">
+                                                <textarea rows="4" ng-model="contract.note" class="form-control ng-pristine ng-untouched ng-valid ng-empty" placeholder="" disabled="true"></textarea>
+                                            </div>
+                                        </div>
+
+                                    </form>
+                                </div>
+                            </section>
+                        </div>
+
+
+
+                </div>
+            </section>
+
+
+            <div class="panel-body" style="margin-bottom:30px;">
+
+                <div ng-switch="" on="contract.kindhtml.length&gt;0">
+                    
+                    <!-- ngSwitchWhen: true -->
+                    <!-- ngSwitchDefault: --><div ng-switch-default="" class="ng-scope">
+                        <div class="list-buttons" style="text-align: center;">
+                            
+                            <a href="http://may03:8080/uchi/contract/edit/25369?from=1" ng-show="checkOnline" class="btn btn-s-md btn-info ng-hide">Chỉnh sửa</a>
+                            <a href="http://may03:8080/uchi/contract/edit/25369" ng-show="!checkOnline" class="btn btn-s-md btn-info">Chỉnh sửa</a>
+                            
+                            <a href="http://may03:8080/uchi/contract/addCoppy/25369?from=1" ng-show="checkOnline" class="btn btn-s-md btn-info ng-hide">Sao chép HĐ</a>
+                            <a href="http://may03:8080/uchi/contract/addCoppy/25369" ng-show="!checkOnline" class="btn btn-s-md btn-info">Sao chép HĐ</a>
+                            <a href="http://may03:8080/uchi/contract/addendum/25369?from=1" ng-show="checkOnline" class="btn btn-s-md btn-info ng-hide">Tạo phụ lục</a>
+                            <a href="http://may03:8080/uchi/contract/addendum/25369" ng-show="!checkOnline" class="btn btn-s-md btn-info">Tạo phụ lục</a>
+                            <!-- ngIf: !contract.cancel_status --><a ng-if="!contract.cancel_status" href="http://may03:8080/uchi/contract/cancel/25369?from=1" ng-show="checkOnline" class="btn btn-s-md btn-danger ng-scope ng-hide" style="background-color: orange;">Hủy hợp đồng</a><!-- end ngIf: !contract.cancel_status -->
+                            <!-- ngIf: !contract.cancel_status --><a ng-if="!contract.cancel_status" href="http://may03:8080/uchi/contract/cancel/25369" ng-show="!checkOnline" class="btn btn-s-md btn-danger ng-scope" style="background-color: orange;">Hủy hợp đồng</a><!-- end ngIf: !contract.cancel_status -->
+                            
+                            
+                            <a data-toggle="modal" data-target="#_deleteContract" class="btn btn-s-md btn-danger">Xóa hợp đồng</a>
+                            
+                            <a href="http://may03:8080/uchi/contract/temporary/list" ng-show="checkOnline" class="btn btn-s-md btn-default ng-hide">Quay lại danh sách</a>
+                            <a href="http://may03:8080/uchi/contract/list" ng-show="!checkOnline" class="btn btn-s-md btn-default">Quay lại danh sách</a>
+                        </div>
+
+                    </div><!-- end ngSwitchWhen: -->
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal fade" id="updateContractTemplate" role="dialog">
+        <div class="modal-dialog">
+            <!-- Modal content-->
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                    <h4 class="modal-title">Lưu mẫu</h4>
+                </div>
+                <div class="modal-body">
+                    <p>Bạn có muốn lưu hợp đồng này làm mẫu? </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success" data-dismiss="modal" ng-click="addContractTemplate()">Tạo mẫu Hợp đồng mới</button>
+                    <button type="button" class="btn btn-success" data-dismiss="modal" ng-click="updateContractTemplate()">Cập nhật mẫu cũ</button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Hủy bỏ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="updateContractTemplateSucces" role="dialog">
+        <div class="modal-dialog">
+            <!-- Modal content-->
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                    <h4 class="modal-title">Lưu mẫu</h4>
+                </div>
+                <div class="modal-body">
+                    <p>Lưu mẫu hợp đồng thành công</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-success" data-dismiss="modal">Đồng ý</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="ErorUpdateContractTemplate" role="dialog">
+        <div class="modal-dialog">
+            <!-- Modal content-->
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                    <h4 class="modal-title">Error</h4>
+                </div>
+                <div class="modal-body">
+                    <p>Hợp đồng soạn bị lỗi ! </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="viewContentAsWord" role="dialog" style="width:auto;">
+        <div class="modal-dialog">
+            <!-- Modal content-->
+            <div class="modal-content" style="margin:auto!important;align-content:center;width:810px;background: #fff;height:100%;min-height:500px;overflow: auto; float:left;font-size: 14pt;line-height:1.5;font-family: times new roman;">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                    
+                </div>
+                <div class="modal-body">
+                    <div style="float: right">
+                        <div class="advanPrint nut-in"><img src="./UCHI test_files/btn-print.gif" alt="Them moi"></div>
+                    </div>
+
+                    <div id="viewHtmlAsWord" style="width: 595px;margin-left: 2.5cm;margin-right: 1.5cm;">
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="_deleteContract" role="dialog">
+        <div class="modal-dialog">
+            <!-- Modal content-->
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                    <h4 class="modal-title">Xóa Hợp đồng</h4>
+                </div>
+                <div class="modal-body">
+                    <p>Bạn chắc chắn xóa hợp đồng này ? </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" data-dismiss="modal" ng-click="_deleteContract(contract.id)">Xóa</button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Hủy bỏ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="errorEdit" role="dialog">
+        <div class="modal-dialog">
+            <!-- Modal content-->
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                    <h4 class="modal-title">Error</h4>
+                </div>
+                <div class="modal-body">
+                    <p>Có lỗi xảy ra. Hãy thử lại sau! </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">OK</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+
+
+<script>
+    $(".select2").select2({
+        /*placeholder: '---Chọn---',*/
+        allowClear: true,
+        tags: true,
+        width: '100%'
+    });
+</script>
+</div>
+
+
+
+<!-- /#page-content-wrapper -->
+
+
+<div>
+
+</div>
+<div class="col-md-1"></div>
+<div class="row" id="footer-info-uchi">
+    <div class="col-md-3"><img src="./UCHI test_files/uchi-icon-mini.png"> Tổ Chức Công Chứng 2019</div>
+    <div class="col-md-5"></div>
+    <div class="col-md-4" id="company">Công ty cổ phần công nghệ phần mềm và nội dung số OSP</div>
+</div>
+<!-- /#wrapper -->
+<script src="./UCHI test_files/footer-script.js.tải xuống" type="text/javascript"></script>
+
+
+
+
+<link rel="stylesheet" href="./UCHI test_files/xeditable.min.css">
+<script src="./UCHI test_files/xeditable.min.js.tải xuống" type="text/javascript"></script>
+<script>
+    $("#divcontract").bind('click',function(e) {
+        $(e.target).attr("contenteditable", "false");
+        $("#divcontract").removeAttr("contenteditable");
+    });
+    $(function () {
+        $('#contentKindHtml *').prop("disabled",true);
+        $("#contentKindHtml").children().prop('disabled',true);
+        $('#notaryDate').datepicker({
+            format: "dd/mm/yyyy",
+            language: 'vi'
+        }).on('changeDate', function (ev) {
+            $(this).datepicker('hide');
+        });
+        $('#drafterDate').datepicker({
+            format: "dd/mm/yyyy",
+            language: 'vi'
+        }).on('changeDate', function (ev) {
+            $(this).datepicker('hide');
+        });
+        $('#landDate').datepicker({
+            format: "dd/mm/yyyy",
+            language: 'vi'
+        }).on('changeDate', function (ev) {
+            $(this).datepicker('hide');
+        });
+        $('#carDate').datepicker({
+            format: "dd/mm/yyyy",
+            language: 'vi'
+        }).on('changeDate', function (ev) {
+            $(this).datepicker('hide');
+        });
+    });
+    $(document).ready(function(){
+        //load menu
+        var parentItem = $("#quan-ly-hop-dong");
+        $(parentItem).click();
+        $("#ds-hd-cong-chung").addClass("child-menu");
+
+    });
+    $(function() {
+        $(".nut-in").on('click', function () {
+
+            $("#viewHtmlAsWord").print({
+
+// Use Global styles
+                globalStyles: false,
+
+// Add link with attrbute media=print
+                mediaPrint: false,
+
+//Custom stylesheet
+                stylesheet: "/uchi/static/css/contract/print/print.css",
+
+//Print in a hidden iframe
+                iframe: false,
+
+// Don't print this
+                noPrintSelector: ".avoid-this",
+
+// Add this on top
+                append: "",
+
+// Add this at bottom
+                prepend: "",
+
+// Manually add form values
+                manuallyCopyFormValues: true,
+
+// resolves after print and restructure the code for better maintainability
+                deferred: $.Deferred(),
+
+// timeout
+                timeout: 250,
+
+// Custom title
+                title: null,
+
+// Custom document type
+                doctype: '<!doctype html>'
+
+            });
+        });
+    });
+
+</script></body></html>
